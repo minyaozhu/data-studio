@@ -1,0 +1,5 @@
+promo_code	discount_pct	campaign
+NONE	0.0	standard
+HOLIDAY10	0.1	seasonal
+VIP20	0.2	loyalty
+LAUNCH15	0.15	acquisition

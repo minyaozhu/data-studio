@@ -1,0 +1,66 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "date_range": {
+      "col": "dt",
+      "start": "2026-10-01",
+      "end": "2026-12-31"
+    },
+    "by": [
+      "product",
+      {
+        "col": "dt",
+        "bucket": "week"
+      }
+    ],
+    "series": "channel",
+    "metrics": [
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "revenue"
+      }
+    ],
+    "chart": {
+      "type": "pivot",
+      "y": [
+        "rev"
+      ]
+    }
+  },
+  "expected_sql": "SELECT product, DATE_TRUNC('week', dt) AS dt_week, channel, SUM(revenue) AS rev\nFROM sales\nWHERE dt BETWEEN '2026-10-01' AND '2026-12-31'\nGROUP BY product, dt_week, channel\nORDER BY product, dt_week, channel\nLIMIT 200"
+}

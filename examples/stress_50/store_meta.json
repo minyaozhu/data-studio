@@ -1,0 +1,26 @@
+[
+  {
+    "region": "US",
+    "currency": "USD",
+    "tax_rate": 0.085,
+    "warehouse": "us-central"
+  },
+  {
+    "region": "CA",
+    "currency": "CAD",
+    "tax_rate": 0.13,
+    "warehouse": "ca-east"
+  },
+  {
+    "region": "UK",
+    "currency": "GBP",
+    "tax_rate": 0.2,
+    "warehouse": "eu-west"
+  },
+  {
+    "region": "DE",
+    "currency": "EUR",
+    "tax_rate": 0.19,
+    "warehouse": "eu-central"
+  }
+]

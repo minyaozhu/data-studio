@@ -1,0 +1,124 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "filters": [
+      {
+        "col": "region",
+        "op": "in",
+        "values": [
+          "US",
+          "CA"
+        ]
+      },
+      {
+        "col": "channel",
+        "op": "not_in",
+        "values": [
+          "partner"
+        ]
+      },
+      {
+        "col": "refunded",
+        "op": "eq",
+        "values": [
+          false
+        ]
+      },
+      {
+        "col": "product",
+        "op": "ne",
+        "values": [
+          "Legacy"
+        ]
+      },
+      {
+        "col": "latency_ms",
+        "op": "lt",
+        "values": [
+          1000
+        ]
+      },
+      {
+        "col": "latency_ms",
+        "op": "le",
+        "values": [
+          900
+        ]
+      },
+      {
+        "col": "revenue",
+        "op": "gt",
+        "values": [
+          0
+        ]
+      },
+      {
+        "col": "revenue",
+        "op": "ge",
+        "values": [
+          1.5
+        ]
+      },
+      {
+        "col": "dt",
+        "op": "between",
+        "values": [
+          "2026-10-01",
+          "2026-12-31"
+        ]
+      },
+      {
+        "col": "user_id",
+        "op": "not_null"
+      },
+      {
+        "col": "product",
+        "op": "like",
+        "values": [
+          "Pixel%"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "id": "n",
+        "fn": "count"
+      }
+    ]
+  },
+  "expected_sql": "SELECT COUNT(*) AS n\nFROM sales\nWHERE region IN ('US', 'CA') AND channel NOT IN ('partner') AND refunded = false AND product != 'Legacy' AND latency_ms < 1000 AND latency_ms <= 900 AND revenue > 0 AND revenue >= 1.5 AND dt BETWEEN '2026-10-01' AND '2026-12-31' AND user_id IS NOT NULL AND product LIKE 'Pixel%'\nLIMIT 200"
+}

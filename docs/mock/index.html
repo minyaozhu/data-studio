@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Studio — UI Mock (Sources | Flow | Data)</title>
+<style>
+  :root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --muted-foreground: #64748b;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --primary-border: #93c5fd;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-border: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-border: #fde68a;
+    --danger-bg: #fef2f2;
+    --danger-fg: #b91c1c;
+    --danger-border: #fecaca;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --radius: 8px;
+    --radius-sm: 5px;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-float: 0 8px 24px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page-shell {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    background: var(--background);
+  }
+
+  .studio-pane {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
+  }
+
+  /* Top Header Bar */
+  .topbar {
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  .brand-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--primary);
+    display: inline-grid;
+    place-items: center;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    border: 1px solid var(--border);
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .pill-green {
+    background: var(--success-bg);
+    color: var(--success-fg);
+    border-color: var(--success-border);
+  }
+  .pill-mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover:not(:disabled) { background: #f1f5f9; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-icon { padding: 4px 7px; }
+  .btn-sm { padding: 2px 8px; font-size: 11.5px; }
+
+  /* 3-Panel Side-by-Side Workspace */
+  .three-panels {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    overflow: hidden;
+  }
+
+  .tri-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    transition: flex-basis 0.16s ease;
+  }
+
+  /* Default open proportions */
+  .tri-panel[data-panel="sources"] { flex: 0 0 250px; }
+  .tri-panel[data-panel="flow"]    { flex: 1 1 34%; min-width: 240px; }
+  .tri-panel[data-panel="data"]    { flex: 1.65 1 52%; min-width: 340px; }
+
+  /* When a panel is the ONLY open panel, let it fill the whole width */
+  .tri-panel.sole-open {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  /* Collapsed slim vertical strip */
+  .tri-panel.collapsed {
+    flex: 0 0 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    background: #f1f5f9;
+    cursor: pointer;
+    align-items: center;
+    padding: 8px 0;
+    gap: 10px;
+  }
+  .tri-panel.collapsed:hover {
+    background: #e2e8f0;
+    border-color: var(--border-strong);
+  }
+  .tri-panel.collapsed > .tri-header,
+  .tri-panel.collapsed > .tri-body,
+  .tri-panel.collapsed > .facet-bar {
+    display: none;
+  }
+
+  .collapsed-strip {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+  }
+  .tri-panel.collapsed > .collapsed-strip {
+    display: flex;
+  }
+  .collapsed-expand-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--card);
+    color: var(--foreground);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .collapsed-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: #334155;
+  }
+
+  /* Panel Header */
+  .tri-header {
+    height: 40px;
+    flex: 0 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border);
+    background: #fcfdff;
+  }
+  .tri-header-left, .tri-header-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .tri-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  .collapse-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: #475569;
+    display: inline-grid;
+    place-items: center;
+    font-size: 12px;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .collapse-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: var(--foreground);
+    border-color: var(--border-strong);
+  }
+  .collapse-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .tri-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Segmented Tabs inside Data Panel */
+  .seg-tabs {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 2px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .seg-tab {
+    position: relative;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 2px 9px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .seg-tab[aria-selected="true"] {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+
+  /* Sources Cards */
+  .source-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 9px;
+    background: var(--card);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .source-card:hover { border-color: var(--border-strong); }
+  .source-card.selected {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+    background: #f8fbff;
+  }
+  .source-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .fmt-badge {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .fmt-parquet { background: #dbeafe; color: #1d4ed8; }
+  .fmt-csv     { background: #dcfce7; color: #15803d; }
+  .fmt-xlsx    { background: #ccfbf1; color: #0f766e; }
+  .fmt-jsonl   { background: #fef3c7; color: #b45309; }
+
+  .source-name { font-weight: 600; font-size: 12.5px; }
+  .source-meta {
+    font-size: 11px;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    word-break: break-all;
+  }
+  .source-schema {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-size: 10.5px;
+    color: #475569;
+    font-family: var(--font-mono);
+    line-height: 1.5;
+  }
+  .stale-pill {
+    display: inline-block;
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    border: 1px solid var(--warn-border);
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 600;
+    margin-left: auto;
+  }
+  .repin-link {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 11px;
+    padding: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    text-decoration: underline;
+    font-family: inherit;
+    align-self: flex-start;
+  }
+
+  .pin-form {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pin-form-title { font-size: 11.5px; font-weight: 600; }
+  .input, .select {
+    width: 100%;
+    padding: 5px 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .pin-row { display: flex; align-items: center; gap: 5px; }
+  .pin-row label { font-size: 10.5px; color: var(--muted-foreground); }
+  .pin-row .select { width: auto; flex: 1 1 0; font-family: var(--font-sans); padding: 4px 5px; }
+
+  /* Facet bar inside Data panel */
+  .facet-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 7px 10px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .facet-label { font-size: 11px; color: var(--muted-foreground); font-weight: 600; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--primary-soft);
+    color: #1e40af;
+    border: 1px solid var(--primary-border);
+    font-family: var(--font-mono);
+  }
+  .chip-x {
+    background: none;
+    border: 0;
+    color: #3b82f6;
+    cursor: pointer;
+    padding: 0 1px;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .chip-add {
+    background: transparent;
+    border: 1px dashed var(--border-strong);
+    color: var(--muted-foreground);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip-add:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* Viz Sub-cards inside Data Panel */
+  .viz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 10px;
+  }
+  .sub-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 10px 12px;
+    position: relative;
+  }
+  .sub-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .sub-card-title { font-weight: 600; font-size: 12.5px; }
+
+  /* Tables */
+  .table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+  }
+  table.data-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: #f8fafc;
+  }
+  table.data-table th {
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.data-table td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  table.data-table tbody tr:last-child td { border-bottom: 0; }
+  table.data-table tbody tr:hover td { background: #f8fafc; }
+  .num { text-align: right; font-family: var(--font-mono); }
+
+  /* 100% Opaque Tooltip / Hover Card */
+  .opaque-card {
+    position: absolute;
+    background: #ffffff;
+    opacity: 1;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 8px 11px;
+    box-shadow: var(--shadow-float);
+    font-size: 11.5px;
+    color: var(--foreground);
+    z-index: 20;
+    pointer-events: none;
+    max-width: 260px;
+  }
+  .opaque-card-title { font-weight: 700; margin-bottom: 3px; }
+  .cite-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  /* Code Tab */
+  .code-editor {
+    width: 100%;
+    min-height: 210px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: #f8fafc;
+    color: #0f172a;
+    resize: vertical;
+  }
+  .code-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sql-readonly {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #f1f5f9;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #1e293b;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* Drivers Tab */
+  .drivers-subbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: #334155;
+  }
+
+  /* Pin & Errors Tab */
+  .banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    border: 1px solid;
+  }
+  .banner-code { font-family: var(--font-mono); font-weight: 700; margin-right: 6px; }
+  .banner-danger { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-border); }
+  .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); }
+
+  /* Optional Antigravity Agent Chat (visible on #drivers) */
+  .agent-chat {
+    width: 300px;
+    flex: 0 0 300px;
+    background: #f8fafc;
+    border-left: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .agent-chat[hidden] { display: none; }
+  .chat-header {
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-user {
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-size: 12px;
+  }
+  .chat-tool {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 8px;
+    line-height: 1.45;
+  }
+  .chat-assistant {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  /* Bottom-left Quick Preset Switcher */
+  .mock-switcher {
+    position: fixed;
+    left: 12px;
+    bottom: 10px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 4px 6px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-float);
+    font-size: 11px;
+  }
+  .mock-switcher-label { padding: 0 6px; color: #94a3b8; font-weight: 600; }
+  .mock-btn {
+    border: 0;
+    background: transparent;
+    color: #cbd5e1;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+  }
+  .mock-btn:hover { background: #1e293b; color: #fff; }
+  .mock-btn.active { background: var(--primary); color: #ffffff; font-weight: 600; }
+
+  svg text { font-family: var(--font-sans); user-select: none; }
+  .svg-bar-row { cursor: pointer; }
+  .svg-bar-row:hover rect.bar-fill { filter: brightness(0.92); }
+  .dag-node { cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="page-shell">
+  <div class="studio-pane">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand">
+          <span class="brand-icon" aria-hidden="true">DS</span>
+          Data Studio
+        </span>
+        <span class="pill">session: <strong>Q4 sales review</strong></span>
+        <span class="pill pill-green pill-mono">⚡ DuckDB 1.5.6 · 4.1 GB / 16 GB</span>
+        <span class="pill pill-mono">disk 1.2 / 20 GiB</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn">↓ Export session</button>
+        <button type="button" class="btn btn-icon" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- 3 Collapsible Panels Side by Side: Sources | Flow | Data -->
+    <div class="three-panels" id="three-panels">
+
+      <!-- PANEL 1: SOURCES -->
+      <section class="tri-panel" data-panel="sources" aria-label="Sources panel">
+        <div class="collapsed-strip" title="Expand Sources panel">
+          <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+          <span class="collapsed-label">Sources</span>
+        </div>
+        <div class="tri-header">
+          <div class="tri-header-left">
+            <span class="tri-title">Sources</span>
+            <span class="pill pill-mono">4</span>
+          </div>
+          <div class="tri-header-right">
+            <button type="button" class="collapse-btn" data-collapse="sources" title="Collapse Sources" aria-label="Collapse Sources">«</button>
+          </div>
+        </div>
+        <div class="tri-body">
+          <div class="source-card selected" data-source="sales">
+            <div class="source-head">
+              <span class="fmt-badge fmt-parquet">PARQUET</span>
+              <span class="source-name">sales</span>
+            </div>
+            <div class="source-meta">~/data/sales/*.parquet · view · 10.4M rows · 612 MB</div>
+            <div class="source-schema">
+              dt DATE · region STRING · product STRING<br>
+              channel STRING · revenue FLOAT64<br>
+              latency_ms INT64 · refunded BOOL
+            </div>
+          </div>
+
+          <div class="source-card" data-source="orders">
+            <div class="source-head">
+              <span class="fmt-badge fmt-csv">CSV</span>
+              <span class="source-name">orders</span>
+            </div>
+            <div class="source-meta">~/Downloads/orders_2026.csv · table · 1.8M rows</div>
+          </div>
+
+          <div class="source-card" data-source="targets">
+            <div class="source-head">
+              <span class="fmt-badge fmt-xlsx">XLSX</span>
+              <span class="source-name">targets</span>
+            </div>
+            <div class="source-meta">~/Documents/targets.xlsx [Q4] · table · 48 rows</div>
+          </div>
+
+          <div class="source-card" data-source="events">
+            <div class="source-head">
+              <span class="fmt-badge fmt-jsonl">JSONL</span>
+              <span class="source-name">events</span>
+              <span class="stale-pill" id="rail-stale-pill">stale</span>
+            </div>
+            <div class="source-meta">~/data/events.jsonl · table · 312k rows</div>
+            <button type="button" class="repin-link" id="rail-repin-btn">re-pin</button>
+          </div>
+
+          <form class="pin-form" id="pin-form">
+            <div class="pin-form-title">+ Pin file</div>
+            <input class="input" type="text" value="~/data/returns.duckdb" aria-label="File path to pin">
+            <div class="pin-row">
+              <label for="pin-table">table</label>
+              <select class="select" id="pin-table">
+                <option>returns</option>
+                <option>refund_reasons</option>
+              </select>
+              <label for="pin-mode">mode</label>
+              <select class="select" id="pin-mode">
+                <option>auto</option>
+                <option>view</option>
+                <option>table</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Pin</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PANEL 2: FLOW -->
+      <section class="tri-panel" data-panel="flow" aria-label="Flow lineage panel">
+        <div class="collapsed-strip" title="Expand Flow panel">
+          <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+          <span class="collapsed-label">Flow</span>
+        </div>
+        <div class="tri-header">
+          <div class="tri-header-left">
+            <span class="tri-title">Flow</span>
+            <span class="pill pill-mono">9 nodes</span>
+          </div>
+          <div class="tri-header-right">
+            <button type="button" class="collapse-btn" data-collapse="flow" title="Collapse Flow" aria-label="Collapse Flow">«</button>
+          </div>
+        </div>
+        <div class="tri-body" id="flow-body">
+          <!-- Populated by renderFlowPanel() -->
+        </div>
+      </section>
+
+      <!-- PANEL 3: DATA (includes Viz, Table, Code, Drivers, Pin) -->
+      <section class="tri-panel" data-panel="data" aria-label="Data panel">
+        <div class="collapsed-strip" title="Expand Data panel">
+          <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+          <span class="collapsed-label">Data</span>
+        </div>
+        <div class="tri-header">
+          <div class="tri-header-left">
+            <span class="tri-title">Data</span>
+            <div class="seg-tabs" role="tablist" aria-label="Data views" id="data-tabs">
+              <button type="button" class="seg-tab" data-tab="viz" role="tab" aria-selected="true">Viz</button>
+              <button type="button" class="seg-tab" data-tab="table" role="tab" aria-selected="false">Table</button>
+              <button type="button" class="seg-tab" data-tab="code" role="tab" aria-selected="false">Code</button>
+              <button type="button" class="seg-tab" data-tab="drivers" role="tab" aria-selected="false">Drivers</button>
+              <button type="button" class="seg-tab" data-tab="pin" role="tab" aria-selected="false">Pin</button>
+            </div>
+          </div>
+          <div class="tri-header-right">
+            <span class="pill pill-mono" id="data-handle-pill">r7</span>
+            <span class="pill pill-green pill-mono" id="data-engine-pill">⚡ duckdb · 14 ms</span>
+            <button type="button" class="collapse-btn" data-collapse="data" title="Collapse Data" aria-label="Collapse Data">»</button>
+          </div>
+        </div>
+
+        <!-- Facet bar scoped to Data panel -->
+        <div class="facet-bar" id="facet-bar">
+          <span class="facet-label">source</span>
+          <span class="chip">sales</span>
+          <span class="chip">region ∈ US, CA <button type="button" class="chip-x" aria-label="Remove filter">×</button></span>
+          <span class="chip">dt 2026-10-01 → 2026-12-31 <button type="button" class="chip-x" aria-label="Remove filter">×</button></span>
+          <span class="chip">channel = web <button type="button" class="chip-x" aria-label="Remove filter">×</button></span>
+          <button type="button" class="chip-add" id="btn-add-filter">+ filter</button>
+        </div>
+
+        <div class="tri-body" id="data-body">
+          <!-- Populated by renderDataPanel() -->
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Antigravity Agent Chat Column (shown when #drivers is selected) -->
+  <aside class="agent-chat" id="agent-chat" hidden aria-label="Antigravity agent chat">
+    <div class="chat-header">Antigravity agent</div>
+    <div class="chat-body">
+      <div class="chat-user">
+        Pin <code>~/data/sales</code> and tell me what drove the December refund-rate jump.
+      </div>
+      <div class="chat-tool">
+        &gt; data_studio.pin_source(path="~/data/sales", mode="auto")<br>
+        sales · parquet · view · 10.4M rows · 341 ms
+      </div>
+      <div class="chat-tool">
+        &gt; data_studio.find_drivers(source="sales", target="refund_rate", compare={Oct vs Dec})<br>
+        r9 · 10 segments · 162 ms
+      </div>
+      <div class="chat-assistant">
+        Refund rate rose from <strong>3.1%</strong> to <strong>5.0%</strong>
+        <span class="cite-tag">[r9#row1.delta]</span>. The biggest driver is web orders in CA:
+        <strong>38.2%</strong> of the increase
+        <span class="cite-tag">[r9#row1.pct_of_delta]</span>, mostly a rate change rather than mix.
+        Next is Pixel Buds at <strong>21.5%</strong>
+        <span class="cite-tag">[r9#row2.pct_of_delta]</span>.
+        <div style="margin-top:8px">
+          <span class="pill pill-green pill-mono">⚡ duckdb · 162 ms</span>
+        </div>
+      </div>
+      <div class="chat-user">
+        Want me to slice CA web refunds by product and week? (opens in the pane as r11)
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Bottom-Left Quick View Switcher -->
+<nav class="mock-switcher" aria-label="Mockup view switcher">
+  <span class="mock-switcher-label">Data tab:</span>
+  <button type="button" class="mock-btn" data-view="viz">#viz</button>
+  <button type="button" class="mock-btn" data-view="table">#table</button>
+  <button type="button" class="mock-btn" data-view="code">#code</button>
+  <button type="button" class="mock-btn" data-view="drivers">#drivers</button>
+  <button type="button" class="mock-btn" data-view="pin">#pin</button>
+</nav>
+
+<script>
+(() => {
+  // --- Fixture Data ---
+  const PRODUCTS = [
+    { product: 'Pixel 10',    rev: 4.62, p90: 318, refund: 2.9 },
+    { product: 'Pixel Buds',  rev: 2.11, p90: 412, refund: 6.2 },
+    { product: 'Nest Hub',    rev: 1.73, p90: 274, refund: 3.4 },
+    { product: 'Chromecast',  rev: 1.20, p90: 229, refund: 2.1 },
+    { product: 'Fitbit',      rev: 0.96, p90: 305, refund: 4.0 },
+    { product: 'Pixel Watch', rev: 0.88, p90: 356, refund: 3.7 },
+    { product: 'Nest Cam',    rev: 0.61, p90: 290, refund: 2.8 },
+    { product: 'Tablet',      rev: 0.44, p90: 265, refund: 3.1 },
+  ];
+
+  const WEEKLY = {
+    labels: ['Oct 6', 'Oct 20', 'Nov 3', 'Nov 17', 'Dec 1', 'Dec 15', 'Dec 29'],
+    web:    [3.1, 3.4, 3.9, 4.3, 4.9, 6.2, 5.7],
+    retail: [1.3, 1.4, 1.5, 1.6, 1.9, 2.5, 2.3],
+  };
+
+  const DEFAULT_VIEW_STATE = {
+    v: 1,
+    source: 'sales',
+    filters: [
+      { col: 'region', op: 'in', values: ['US', 'CA'] },
+      { col: 'channel', op: 'eq', values: ['web'] },
+    ],
+    date_range: { col: 'dt', start: '2026-10-01', end: '2026-12-31' },
+    by: ['product'],
+    metrics: [
+      { id: 'rev', fn: 'sum', col: 'revenue' },
+      { id: 'p90_lat', fn: 'quantile', col: 'latency_ms', q: 0.9 },
+      { id: 'refund_rate', fn: 'rate', where: { col: 'refunded', op: 'eq', values: [true] } },
+    ],
+    sort: [{ metric: 'rev', dir: 'desc' }],
+    limit: 8,
+    chart: { type: 'bar', y: ['rev'] },
+  };
+
+  const DRIVERS = [
+    { seg: 'channel = web × region = CA',   pct: 38.2, share: '9.1% → 11.4%',  mix: '+0.21pp', rate: '+0.52pp' },
+    { seg: 'product = Pixel Buds',          pct: 21.5, share: '12.0% → 12.8%', mix: '+0.03pp', rate: '+0.38pp' },
+    { seg: 'region = US × dt_week = Dec 8', pct: 12.9, share: '18.2% → 19.0%', mix: '+0.04pp', rate: '+0.21pp' },
+    { seg: 'channel = retail',              pct: -6.4, share: '34.5% → 31.2%', mix: '-0.09pp', rate: '-0.03pp' },
+    { seg: 'product = Nest Hub',            pct: 6.1,  share: '10.4% → 10.9%', mix: '+0.02pp', rate: '+0.10pp' },
+    { seg: 'region = CA',                   pct: 4.8,  share: '22.1% → 23.0%', mix: '+0.03pp', rate: '+0.06pp' },
+  ];
+
+  const DAG_NODES = [
+    { id: 'sales',   label: 'sales.parquet',               kind: 'source', x: 16,  y: 36,  w: 118, detail: 'source · parquet · view\n10.4M rows · 612 MB\nmtime ok' },
+    { id: 'orders',  label: 'orders.csv',                  kind: 'source', x: 16,  y: 126, w: 118, detail: 'source · csv · table\n1.8M rows · materialized\nmtime ok' },
+    { id: 'targets', label: 'targets.xlsx',                kind: 'source', x: 16,  y: 216, w: 118, detail: 'source · xlsx [Q4] · table\n48 rows · read_xlsx\nmtime ok' },
+    { id: 'r5',      label: 'r5 · weekly rev',             kind: 'handle', x: 174, y: 18,  w: 148, tab: 'viz',     detail: 'r5 · query · view_state\n14 rows · 1 ms · ○ L0 hit\nsources: sales (mtime ok)' },
+    { id: 'r6',      label: 'r6 · top products',           kind: 'handle', x: 174, y: 84,  w: 148, tab: 'viz',     detail: 'r6 · query · view_state\n8 rows · 11 ms · ⚡ duckdb\nsources: sales (mtime ok)' },
+    { id: 'r7',      label: 'r7 · rev, p90, refund',       kind: 'handle', x: 174, y: 150, w: 148, tab: 'viz',     detail: 'r7 · query · view_state\n8 rows · 14 ms · ⚡ duckdb\nsources: sales (mtime ok)\nclick: open in Data · ⌘R re-run' },
+    { id: 'r8',      label: 'r8 · join orders+targets',    kind: 'handle', x: 174, y: 220, w: 148, tab: 'code',    detail: 'r8 · sql · free-form\n48 rows · 19 ms · ⚡ duckdb\nsources: orders, targets' },
+    { id: 'r9',      label: 'r9 · drivers: refund',        kind: 'driver', x: 360, y: 84,  w: 146, tab: 'drivers', detail: 'r9 · find_drivers · compare\n10 segments · 162 ms · ⚡ duckdb\nparent: r6' },
+    { id: 'r10',     label: 'r10 · export csv',            kind: 'export', x: 360, y: 184, w: 146, tab: 'table',   detail: 'r10 · export · csv\n$STATE/exports/r7_rev.csv\nparent: r7' },
+  ];
+
+  const DAG_EDGES = [
+    ['sales', 'r5'], ['sales', 'r6'], ['sales', 'r7'],
+    ['orders', 'r8'], ['targets', 'r8'],
+    ['r6', 'r9'], ['r7', 'r10'],
+  ];
+
+  // --- App State ---
+  const collapsed = { sources: false, flow: false, data: false };
+  let activeDataTab = 'viz';
+  let currentHandleNum = 7;
+  let selectedDagId = 'r7';
+  let activeBarIndex = 1;
+
+  // --- 3-Panel Collapse Logic (at least 1 panel must remain open) ---
+  function syncPanelsUI() {
+    const names = ['sources', 'flow', 'data'];
+    const openNames = names.filter(n => !collapsed[n]);
+    const onlyOneOpen = openNames.length === 1;
+
+    names.forEach(name => {
+      const el = document.querySelector(`.tri-panel[data-panel="${name}"]`);
+      const btn = el.querySelector(`.collapse-btn[data-collapse="${name}"]`);
+      const isCollapsed = collapsed[name];
+      const isSoleOpen = onlyOneOpen && !isCollapsed;
+
+      el.classList.toggle('collapsed', isCollapsed);
+      el.classList.toggle('sole-open', isSoleOpen);
+
+      btn.disabled = isSoleOpen;
+      btn.title = isSoleOpen
+        ? 'At least one panel must stay open'
+        : `Collapse ${name[0].toUpperCase() + name.slice(1)}`;
+    });
+  }
+
+  function collapsePanel(name) {
+    const openCount = Object.values(collapsed).filter(v => !v).length;
+    if (openCount <= 1) return; // Guard: last remaining open panel cannot be collapsed
+    collapsed[name] = true;
+    syncPanelsUI();
+  }
+
+  function expandPanel(name) {
+    collapsed[name] = false;
+    syncPanelsUI();
+  }
+
+  document.querySelectorAll('.collapse-btn[data-collapse]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      collapsePanel(btn.dataset.collapse);
+    });
+  });
+
+  document.querySelectorAll('.tri-panel').forEach(panel => {
+    panel.addEventListener('click', () => {
+      const name = panel.dataset.panel;
+      if (collapsed[name]) expandPanel(name);
+    });
+  });
+
+  // --- Panel 1: Sources interactions ---
+  document.querySelectorAll('.source-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.source-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    });
+  });
+
+  document.getElementById('rail-repin-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pill = document.getElementById('rail-stale-pill');
+    pill.textContent = 'fresh';
+    pill.style.background = '#ecfdf5';
+    pill.style.color = '#047857';
+    pill.style.borderColor = '#a7f3d0';
+    e.target.remove();
+  });
+
+  document.getElementById('pin-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    expandPanel('data');
+    location.hash = '#pin';
+  });
+
+  // --- Panel 2: Flow DAG ---
+  function renderFlowPanel() {
+    const body = document.getElementById('flow-body');
+    const nodeStyle = {
+      source: { fill: '#f3e8ff', stroke: '#7c3aed', text: '#5b21b6' },
+      handle: { fill: '#e0f2fe', stroke: '#0284c7', text: '#075985' },
+      driver: { fill: '#fef9c3', stroke: '#ca8a04', text: '#854d0e' },
+      export: { fill: '#dcfce7', stroke: '#16a34a', text: '#166534' },
+    };
+
+    const byId = Object.fromEntries(DAG_NODES.map(n => [n.id, n]));
+    const edgesSvg = DAG_EDGES.map(([a, b]) => {
+      const n1 = byId[a], n2 = byId[b];
+      const x1 = n1.x + n1.w, y1 = n1.y + 17;
+      const x2 = n2.x, y2 = n2.y + 17;
+      const mx = (x1 + x2) / 2;
+      return `<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="#94a3b8" stroke-width="1.5" />`;
+    }).join('');
+
+    const nodesSvg = DAG_NODES.map(n => {
+      const st = nodeStyle[n.kind];
+      const sw = n.id === selectedDagId ? 2.6 : 1.2;
+      return `
+        <g class="dag-node" data-dag-id="${n.id}" transform="translate(${n.x}, ${n.y})">
+          <rect width="${n.w}" height="34" rx="7" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${sw}" />
+          <text x="9" y="21" font-size="11" font-weight="600" fill="${st.text}">${n.label}</text>
+        </g>
+      `;
+    }).join('');
+
+    const sel = byId[selectedDagId];
+
+    body.innerHTML = `
+      <svg viewBox="0 0 524 275" width="100%" style="display:block;min-height:220px" role="img" aria-label="Session lineage DAG">
+        ${edgesSvg}
+        ${nodesSvg}
+      </svg>
+      <div class="opaque-card" style="position:static;max-width:none;margin-top:auto;pointer-events:auto;">
+        <div style="white-space:pre-line;font-family:var(--font-mono);font-size:11px;line-height:1.5">${sel.detail}</div>
+      </div>
+    `;
+
+    body.querySelectorAll('.dag-node').forEach(nodeEl => {
+      nodeEl.addEventListener('click', () => {
+        selectedDagId = nodeEl.dataset.dagId;
+        renderFlowPanel();
+        const node = byId[selectedDagId];
+        if (node.tab) {
+          expandPanel('data');
+          location.hash = '#' + node.tab;
+        }
+      });
+    });
+  }
+
+  // --- Panel 3: Data (Viz | Table | Code | Drivers | Pin) ---
+  function compileMockSQL(vs) {
+    const by = (vs.by || ['product']).join(', ');
+    const whereParts = [];
+    (vs.filters || []).forEach(f => {
+      if (f.op === 'in') whereParts.push(`${f.col} IN (${f.values.map(v => `'${v}'`).join(', ')})`);
+      else if (f.op === 'eq') whereParts.push(`${f.col} = '${f.values[0]}'`);
+    });
+    if (vs.date_range) {
+      whereParts.push(`${vs.date_range.col} BETWEEN '${vs.date_range.start}' AND '${vs.date_range.end}'`);
+    }
+    return [
+      '-- generated DuckDB SQL (read-only)',
+      `SELECT ${by},`,
+      `       SUM(revenue) AS rev,`,
+      `       APPROX_QUANTILE(latency_ms, 0.9) AS p90_lat,`,
+      `       CASE WHEN COUNT(*) = 0 THEN NULL ELSE COUNT(*) FILTER (WHERE refunded = true) * 1.0 / COUNT(*) END AS refund_rate`,
+      `FROM ${vs.source || 'sales'}`,
+      whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : '',
+      `GROUP BY ${by}`,
+      `ORDER BY rev DESC`,
+      `LIMIT ${vs.limit || 8}`,
+    ].filter(Boolean).join('\n');
+  }
+
+  function renderDataPanel() {
+    const body = document.getElementById('data-body');
+    const handlePill = document.getElementById('data-handle-pill');
+    const enginePill = document.getElementById('data-engine-pill');
+
+    document.querySelectorAll('#data-tabs .seg-tab').forEach(t => {
+      t.setAttribute('aria-selected', String(t.dataset.tab === activeDataTab));
+    });
+    document.querySelectorAll('.mock-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === activeDataTab);
+    });
+    document.getElementById('agent-chat').hidden = activeDataTab !== 'drivers';
+
+    if (activeDataTab === 'viz') {
+      handlePill.textContent = `r${currentHandleNum}`;
+      enginePill.textContent = '⚡ duckdb · 14 ms';
+
+      const maxRev = Math.max(...PRODUCTS.map(p => p.rev));
+      const barsSvg = PRODUCTS.map((p, i) => {
+        const y = 12 + i * 30;
+        const barW = Math.round((p.rev / maxRev) * 235);
+        const fill = i === activeBarIndex ? '#1d4ed8' : '#3b82f6';
+        return `
+          <g class="svg-bar-row" data-idx="${i}">
+            <text x="86" y="${y + 14}" text-anchor="end" font-size="11" fill="#334155">${p.product}</text>
+            <rect class="bar-fill" x="94" y="${y}" width="${barW}" height="19" rx="4" fill="${fill}" />
+            <text x="${100 + barW}" y="${y + 13}" font-size="10.5" font-family="ui-monospace,monospace" fill="#475569">$${p.rev.toFixed(2)}M</text>
+          </g>
+        `;
+      }).join('');
+
+      const W = 380, H = 240, padL = 34, padR = 14, padT = 26, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xPos = idx => padL + (idx / (WEEKLY.labels.length - 1)) * plotW;
+      const yPos = val => padT + plotH - (val / 7.0) * plotH;
+      const poly = arr => arr.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+      const yGrid = [0, 2, 4, 6].map(v => `
+        <line x1="${padL}" y1="${yPos(v)}" x2="${W - padR}" y2="${yPos(v)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+        <text x="${padL - 6}" y="${yPos(v) + 4}" text-anchor="end" font-size="10" fill="#64748b">${v}M</text>
+      `).join('');
+      const xTicks = [0, 2, 4, 6].map(i => `
+        <text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#64748b">${WEEKLY.labels[i]}</text>
+      `).join('');
+
+      const activeP = PRODUCTS[activeBarIndex];
+
+      body.innerHTML = `
+        <div class="viz-grid">
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <span class="sub-card-title">Revenue by product</span>
+              <span class="pill pill-green pill-mono">r${currentHandleNum} · ⚡ duckdb · 14 ms</span>
+            </div>
+            <svg viewBox="0 0 395 260" width="100%" style="display:block" role="img" aria-label="Revenue by product bar chart">
+              ${barsSvg}
+            </svg>
+            <div class="opaque-card" id="bar-tooltip" style="right: 14px; top: 54px;">
+              <div class="opaque-card-title">${activeP.product}</div>
+              <div>rev <strong>$${activeP.rev.toFixed(2)}M</strong> · p90 ${activeP.p90} ms</div>
+              <div style="margin-top:3px">refund_rate <strong>${activeP.refund.toFixed(1)}%</strong> <span class="cite-tag">[r${currentHandleNum}#row${activeBarIndex + 1}.refund_rate]</span></div>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <span class="sub-card-title">Weekly revenue by channel</span>
+              <span class="pill pill-mono">r5 · ○ L0 hit · 1 ms</span>
+            </div>
+            <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Weekly revenue by channel line chart">
+              <g transform="translate(250, 6)">
+                <rect x="0" y="0" width="9" height="9" rx="2" fill="#2563eb" />
+                <text x="13" y="8.5" font-size="10.5" fill="#334155">web</text>
+                <rect x="48" y="0" width="9" height="9" rx="2" fill="#7f1d1d" />
+                <text x="61" y="8.5" font-size="10.5" fill="#334155">retail</text>
+              </g>
+              ${yGrid}
+              ${xTicks}
+              <polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="${poly(WEEKLY.web)}" />
+              <polyline fill="none" stroke="#7f1d1d" stroke-width="2.2" points="${poly(WEEKLY.retail)}" />
+            </svg>
+          </div>
+        </div>
+      `;
+
+      body.querySelectorAll('.svg-bar-row').forEach(row => {
+        row.addEventListener('mouseenter', () => {
+          const idx = Number(row.dataset.idx);
+          activeBarIndex = idx;
+          const p = PRODUCTS[idx];
+          const tt = document.getElementById('bar-tooltip');
+          tt.style.top = `${Math.min(168, 34 + idx * 24)}px`;
+          tt.innerHTML = `
+            <div class="opaque-card-title">${p.product}</div>
+            <div>rev <strong>$${p.rev.toFixed(2)}M</strong> · p90 ${p.p90} ms</div>
+            <div style="margin-top:3px">refund_rate <strong>${p.refund.toFixed(1)}%</strong> <span class="cite-tag">[r${currentHandleNum}#row${idx + 1}.refund_rate]</span></div>
+          `;
+          body.querySelectorAll('.svg-bar-row rect.bar-fill').forEach((r, i) => {
+            r.setAttribute('fill', i === idx ? '#1d4ed8' : '#3b82f6');
+          });
+        });
+      });
+
+    } else if (activeDataTab === 'table') {
+      handlePill.textContent = `r${currentHandleNum}`;
+      enginePill.textContent = '⚡ duckdb · 14 ms';
+
+      const rows = PRODUCTS.map((p, i) => `
+        <tr>
+          <td class="num" style="color:#64748b">${i + 1}</td>
+          <td>${p.product}</td>
+          <td class="num">$${p.rev.toFixed(2)}M</td>
+          <td class="num">${p.p90} ms</td>
+          <td class="num">${p.refund.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+
+      body.innerHTML = `
+        <div class="source-meta">Handle <strong>r${currentHandleNum}</strong> · 8 rows · sha256 3f8a9c41… · <code>results/q4/r${currentHandleNum}.parquet</code></div>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Handle preview table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>product</th>
+                <th class="num">rev</th>
+                <th class="num">p90_lat</th>
+                <th class="num">refund_rate</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+
+    } else if (activeDataTab === 'code') {
+      handlePill.textContent = `r${currentHandleNum}`;
+      enginePill.textContent = '⚡ duckdb · 14 ms';
+
+      body.innerHTML = `
+        <textarea class="code-editor" id="vs-editor" spellcheck="false" aria-label="Editable view_state v1 JSON">${JSON.stringify(DEFAULT_VIEW_STATE, null, 2)}</textarea>
+        <div class="code-actions">
+          <button type="button" class="btn btn-primary" id="btn-run-vs">▶ Run</button>
+          <button type="button" class="btn" id="btn-apply-vs">✓ Apply to Viz</button>
+          <button type="button" class="btn" id="btn-format-vs">Format</button>
+          <span id="code-status" style="font-size:11.5px;color:#047857"></span>
+        </div>
+        <pre class="sql-readonly" id="sql-preview">${compileMockSQL(DEFAULT_VIEW_STATE)}</pre>
+      `;
+
+      document.getElementById('btn-format-vs').addEventListener('click', () => {
+        const ed = document.getElementById('vs-editor');
+        try {
+          ed.value = JSON.stringify(JSON.parse(ed.value), null, 2);
+          document.getElementById('code-status').textContent = 'Formatted ✓';
+        } catch {
+          document.getElementById('code-status').textContent = 'Invalid JSON';
+        }
+      });
+
+      document.getElementById('btn-run-vs').addEventListener('click', () => {
+        const ed = document.getElementById('vs-editor');
+        try {
+          const parsed = JSON.parse(ed.value);
+          currentHandleNum += 1;
+          document.getElementById('sql-preview').textContent = compileMockSQL(parsed);
+          handlePill.textContent = `r${currentHandleNum}`;
+          document.getElementById('code-status').textContent = `Created handle r${currentHandleNum} (12 ms)`;
+        } catch {
+          document.getElementById('code-status').textContent = 'INVALID_VIEW_STATE: syntax error';
+        }
+      });
+
+      document.getElementById('btn-apply-vs').addEventListener('click', () => {
+        location.hash = '#viz';
+      });
+
+    } else if (activeDataTab === 'drivers') {
+      handlePill.textContent = 'r9';
+      enginePill.textContent = '⚡ duckdb · 162 ms';
+
+      const zeroX = 240, scale = 5.0;
+      const barsSvg = DRIVERS.map((d, i) => {
+        const y = 8 + i * 30;
+        const w = Math.abs(d.pct) * scale;
+        const x = d.pct >= 0 ? zeroX : zeroX - w;
+        const fill = d.pct >= 0 ? '#dc2626' : '#16a34a';
+        const labelX = d.pct >= 0 ? x + w + 6 : x - 6;
+        const anchor = d.pct >= 0 ? 'start' : 'end';
+        const sign = d.pct >= 0 ? '+' : '';
+        return `
+          <g class="svg-bar-row" data-seg="${d.seg}">
+            <text x="190" y="${y + 13}" text-anchor="end" font-size="11" fill="#1e293b">${d.seg}</text>
+            <rect class="bar-fill" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="17" rx="3" fill="${fill}" />
+            <text x="${labelX.toFixed(1)}" y="${y + 12}" text-anchor="${anchor}" font-size="10.5" font-family="ui-monospace,monospace" fill="#334155">${sign}${d.pct.toFixed(1)}%</text>
+          </g>
+        `;
+      }).join('');
+
+      const tableRows = DRIVERS.slice(0, 3).map(d => `
+        <tr>
+          <td><code>${d.seg}</code></td>
+          <td class="num">${d.share}</td>
+          <td class="num">${d.mix}</td>
+          <td class="num">${d.rate}</td>
+          <td class="num"><strong>${d.pct.toFixed(1)}%</strong></td>
+        </tr>
+      `).join('');
+
+      body.innerHTML = `
+        <div class="drivers-subbar">
+          <span>target <strong>refund_rate</strong> · baseline</span>
+          <span class="chip">dt ∈ Oct</span>
+          <span>vs test</span>
+          <span class="chip">dt ∈ Dec</span>
+          <span>· <strong>Δ = +1.9 pp</strong> · depth 2</span>
+        </div>
+        <svg viewBox="0 0 495 198" width="100%" style="max-height:215px;display:block" role="img" aria-label="Drivers diverging bar chart">
+          <line x1="${zeroX}" y1="4" x2="${zeroX}" y2="190" stroke="#cbd5e1" stroke-width="1.2" />
+          ${barsSvg}
+        </svg>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Oaxaca mix and rate table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>segment</th>
+                <th class="num">share b→t</th>
+                <th class="num">mix</th>
+                <th class="num">rate</th>
+                <th class="num">% of Δ</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>
+      `;
+
+      body.querySelectorAll('.svg-bar-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const seg = row.dataset.seg;
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.innerHTML = `${seg} <button type="button" class="chip-x" aria-label="Remove filter">×</button>`;
+          chip.querySelector('.chip-x').addEventListener('click', () => chip.remove());
+          const addBtn = document.getElementById('btn-add-filter');
+          addBtn.parentNode.insertBefore(chip, addBtn);
+        });
+      });
+
+    } else if (activeDataTab === 'pin') {
+      handlePill.textContent = 'targets';
+      enginePill.textContent = '⚡ duckdb · 310 ms';
+
+      body.innerHTML = `
+        <div class="sub-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span class="fmt-badge fmt-xlsx">XLSX</span>
+            <strong>targets</strong>
+            <span class="source-meta">pinned · table · 48 rows · 310 ms</span>
+          </div>
+          <div class="source-meta" style="margin-bottom:8px">~/Documents/targets.xlsx · sheet Q4 · read_xlsx (excel extension)</div>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="Pinned targets preview">
+            <table class="data-table">
+              <thead>
+                <tr><th>region</th><th>product</th><th class="num">q4_target</th><th>owner</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>US</td><td>Pixel 10</td><td class="num">5,000,000</td><td>ana</td></tr>
+                <tr><td>CA</td><td>Pixel 10</td><td class="num">900,000</td><td>li</td></tr>
+                <tr><td>US</td><td>Pixel Buds</td><td class="num">2,000,000</td><td>raj</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="banner banner-danger" role="alert">
+          <div><span class="banner-code">PATH_NOT_ALLOWED</span> ~/.ssh/known_hosts matches deny_glob <code>"~/.ssh/**"</code></div>
+        </div>
+        <div class="banner banner-danger" role="alert">
+          <div><span class="banner-code">SQL_NOT_ALLOWED</span> table function <code>read_csv()</code> not permitted; pin the file with <code>pin_source</code> first</div>
+        </div>
+        <div class="banner banner-warn" role="alert">
+          <div><span class="banner-code">TOO_MANY_MATERIALIZED</span> 8/8 table-mode sources in this session. Unpin one: <code>events</code> (312k rows, LRU), <code>orders</code>…</div>
+        </div>
+        <div class="banner banner-warn" id="stale-banner" role="status">
+          <div><span class="banner-code">stale_sources</span> <code>events.jsonl</code> changed (mtime 22:31) since pin. Results use the pinned snapshot.</div>
+          <button type="button" class="btn btn-sm" id="banner-repin-btn">Re-pin</button>
+        </div>
+      `;
+
+      document.getElementById('banner-repin-btn').addEventListener('click', () => {
+        const b = document.getElementById('stale-banner');
+        b.className = 'banner';
+        b.style.background = '#ecfdf5';
+        b.style.color = '#047857';
+        b.style.borderColor = '#a7f3d0';
+        b.innerHTML = '<div><span class="banner-code">re-pinned</span> <code>events.jsonl</code> refreshed (314k rows · 42 ms).</div>';
+      });
+    }
+  }
+
+  // Tab & hash wiring
+  document.querySelectorAll('#data-tabs .seg-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      location.hash = '#' + btn.dataset.tab;
+    });
+  });
+  document.querySelectorAll('.mock-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      location.hash = '#' + btn.dataset.view;
+    });
+  });
+  document.querySelectorAll('#facet-bar .chip-x').forEach(btn => {
+    btn.addEventListener('click', () => btn.closest('.chip').remove());
+  });
+
+  function renderRoute() {
+    const hash = (location.hash.replace('#', '') || 'viz').toLowerCase();
+    const valid = ['viz', 'table', 'code', 'drivers', 'pin'];
+    activeDataTab = valid.includes(hash) ? hash : 'viz';
+    renderDataPanel();
+  }
+
+  window.addEventListener('hashchange', renderRoute);
+  syncPanelsUI();
+  renderFlowPanel();
+  renderRoute();
+})();
+</script>
+</body>
+</html>

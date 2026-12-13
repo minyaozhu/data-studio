@@ -1,0 +1,89 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "filters": [
+      {
+        "col": "no_such_col",
+        "op": "eq",
+        "values": [
+          "x"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "id": "bad_sum",
+        "fn": "sum",
+        "col": "product"
+      },
+      {
+        "id": "bad_rate",
+        "fn": "rate"
+      },
+      {
+        "id": "bad_q",
+        "fn": "quantile",
+        "col": "latency_ms",
+        "q": 1.5
+      }
+    ],
+    "sort": [
+      {
+        "metric": "unknown_sort",
+        "dir": "desc"
+      }
+    ],
+    "limit": 0,
+    "chart": {
+      "type": "scatter",
+      "x": "missing_x",
+      "y": [
+        "missing_y"
+      ]
+    }
+  },
+  "expected_error_paths": [
+    "filters[0].col",
+    "metrics[0].col",
+    "metrics[1].where",
+    "metrics[2].q",
+    "sort[0].metric",
+    "limit",
+    "chart.x",
+    "chart.y"
+  ]
+}

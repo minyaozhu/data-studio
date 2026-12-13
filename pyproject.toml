@@ -1,0 +1,33 @@
+[project]
+name = "data-studio"
+version = "0.1.0"
+description = "Pin local Parquet, CSV, JSON, Excel, and DuckDB files and explore them in milliseconds with DuckDB, in chat or in the side pane; every number is handle-backed."
+requires-python = ">=3.11"
+dependencies = [
+  "duckdb>=1.5,<1.6",
+  "openpyxl>=3.1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["data_studio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

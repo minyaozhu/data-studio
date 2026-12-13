@@ -1,0 +1,66 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "metrics": [
+      {
+        "id": "orders",
+        "fn": "count"
+      },
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "revenue"
+      },
+      {
+        "id": "avg_lat",
+        "fn": "avg",
+        "col": "latency_ms"
+      },
+      {
+        "id": "users",
+        "fn": "count_distinct",
+        "col": "user_id"
+      },
+      {
+        "id": "approx_users",
+        "fn": "approx_count_distinct",
+        "col": "user_id"
+      }
+    ]
+  },
+  "expected_sql": "SELECT COUNT(*) AS orders, SUM(revenue) AS rev, AVG(latency_ms) AS avg_lat, COUNT(DISTINCT user_id) AS users, APPROX_COUNT_DISTINCT(user_id) AS approx_users\nFROM sales\nLIMIT 200"
+}

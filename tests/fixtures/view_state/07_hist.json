@@ -1,0 +1,50 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "columns": [
+      "latency_ms"
+    ],
+    "chart": {
+      "type": "hist",
+      "col": "latency_ms",
+      "scale": "linear",
+      "bucket_width": 50
+    },
+    "limit": 500
+  },
+  "expected_sql": "SELECT latency_ms\nFROM sales\nLIMIT 500"
+}

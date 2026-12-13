@@ -1,0 +1,27 @@
+{
+  "command": "/Users/minyaozhu/.local/bin/uv",
+  "args": ["run", "--project", "${PLUGIN_ROOT}", "python", "-B", "-m", "data_studio.sidecar_server"],
+  "restart_policy": "always",
+  "display_name": "Data Studio",
+  "description": "Interactive DuckDB data exploration, lineage DAG, view_state editor, and driver analysis",
+  "has_web_ui": true,
+  "sandbox": {
+    "allowed_http_hosts": ["127.0.0.1", "extensions.duckdb.org"],
+    "read_only_paths": ["${PLUGIN_ROOT}", "${HOME}"],
+    "read_write_paths": [
+      "${HOME}/Library/Application Support/data_studio",
+      "${HOME}/.duckdb",
+      "${HOME}/.cache/uv"
+    ]
+  },
+  "ui_config": {
+    "display_name": "Data Studio",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Data Studio"
+      }
+    ]
+  }
+}

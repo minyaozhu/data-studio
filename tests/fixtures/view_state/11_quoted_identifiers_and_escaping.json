@@ -1,0 +1,35 @@
+{
+  "schema": [
+    {
+      "name": "Product Name",
+      "type": "STRING"
+    },
+    {
+      "name": "Total Revenue",
+      "type": "FLOAT64"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "Product Name"
+    ],
+    "filters": [
+      {
+        "col": "Product Name",
+        "op": "eq",
+        "values": [
+          "O'Reilly"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "Total Revenue"
+      }
+    ]
+  },
+  "expected_sql": "SELECT \"Product Name\", SUM(\"Total Revenue\") AS rev\nFROM sales\nWHERE \"Product Name\" = 'O''Reilly'\nGROUP BY \"Product Name\"\nORDER BY \"Product Name\"\nLIMIT 200"
+}

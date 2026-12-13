@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "data_studio": {
+      "command": "/Users/minyaozhu/.local/bin/uv",
+      "args": ["run", "--project", "${PLUGIN_ROOT}", "python", "-B", "-m", "data_studio.mcp_server"],
+      "description": "Data Studio: pin_source, list_sources, unpin_source, query, read_handle, find_drivers, export, render_insight, session_*"
+    }
+  }
+}

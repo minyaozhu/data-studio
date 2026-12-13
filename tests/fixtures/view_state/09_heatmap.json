@@ -1,0 +1,57 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "region"
+    ],
+    "series": "channel",
+    "metrics": [
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "revenue"
+      }
+    ],
+    "chart": {
+      "type": "heatmap",
+      "y": [
+        "rev"
+      ]
+    }
+  },
+  "expected_sql": "SELECT region, channel, SUM(revenue) AS rev\nFROM sales\nGROUP BY region, channel\nORDER BY region, channel\nLIMIT 200"
+}

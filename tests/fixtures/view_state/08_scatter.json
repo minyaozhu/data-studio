@@ -1,0 +1,63 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "product"
+    ],
+    "metrics": [
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "revenue"
+      },
+      {
+        "id": "p90",
+        "fn": "quantile",
+        "col": "latency_ms",
+        "q": 0.9
+      }
+    ],
+    "chart": {
+      "type": "scatter",
+      "x": "rev",
+      "y": [
+        "p90"
+      ]
+    }
+  },
+  "expected_sql": "SELECT product, SUM(revenue) AS rev, APPROX_QUANTILE(latency_ms, 0.9) AS p90\nFROM sales\nGROUP BY product\nORDER BY product\nLIMIT 200"
+}

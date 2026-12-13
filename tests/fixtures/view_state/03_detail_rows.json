@@ -1,0 +1,61 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "columns": [
+      "dt",
+      "product",
+      "revenue"
+    ],
+    "filters": [
+      {
+        "col": "region",
+        "op": "eq",
+        "values": [
+          "US"
+        ]
+      }
+    ],
+    "sort": [
+      {
+        "col": "revenue",
+        "dir": "desc"
+      }
+    ],
+    "limit": 25
+  },
+  "expected_sql": "SELECT dt, product, revenue\nFROM sales\nWHERE region = 'US'\nORDER BY revenue DESC\nLIMIT 25"
+}

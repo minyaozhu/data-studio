@@ -1,0 +1,68 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "product"
+    ],
+    "metrics": [
+      {
+        "id": "orders",
+        "fn": "count"
+      },
+      {
+        "id": "p90_lat",
+        "fn": "quantile",
+        "col": "latency_ms",
+        "q": 0.9
+      }
+    ],
+    "having": [
+      {
+        "metric": "orders",
+        "op": ">=",
+        "value": 10
+      }
+    ],
+    "sort": [
+      {
+        "metric": "p90_lat",
+        "dir": "desc"
+      }
+    ]
+  },
+  "expected_sql": "SELECT product, COUNT(*) AS orders, APPROX_QUANTILE(latency_ms, 0.9) AS p90_lat\nFROM sales\nGROUP BY product\nHAVING orders >= 10\nORDER BY p90_lat DESC\nLIMIT 200"
+}

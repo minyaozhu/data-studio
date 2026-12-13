@@ -1,0 +1,68 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "channel"
+    ],
+    "metrics": [
+      {
+        "id": "refund_rate",
+        "fn": "rate",
+        "where": {
+          "col": "refunded",
+          "op": "eq",
+          "values": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "web_rev",
+        "fn": "sum",
+        "col": "revenue",
+        "where": {
+          "col": "channel",
+          "op": "eq",
+          "values": [
+            "web"
+          ]
+        }
+      }
+    ]
+  },
+  "expected_sql": "SELECT channel, CASE WHEN COUNT(*)=0 THEN NULL ELSE COUNT(*) FILTER (WHERE refunded = true)*1.0/COUNT(*) END AS refund_rate, COALESCE(SUM(revenue) FILTER (WHERE channel = 'web'), 0) AS web_rev\nFROM sales\nGROUP BY channel\nORDER BY channel\nLIMIT 200"
+}

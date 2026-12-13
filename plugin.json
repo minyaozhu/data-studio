@@ -1,0 +1,12 @@
+{
+  "name": "data-studio",
+  "displayName": "Data Studio",
+  "version": "0.1.0",
+  "description": "Pin local Parquet, CSV, JSON, Excel, and DuckDB files and explore them in milliseconds with DuckDB, in chat or in the side pane; every number is handle-backed.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Pin a local Parquet or CSV file and summarize its schema and top metrics",
+    "Explore revenue and latency trends by product in the Data Studio side pane",
+    "Find the top segment drivers behind a metric change between two time periods"
+  ]
+}

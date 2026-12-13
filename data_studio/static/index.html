@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Studio</title>
+<style>
+  :root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --muted-foreground: #64748b;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --primary-border: #93c5fd;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-border: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-border: #fde68a;
+    --danger-bg: #fef2f2;
+    --danger-fg: #b91c1c;
+    --danger-border: #fecaca;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --radius: 8px;
+    --radius-sm: 5px;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-float: 0 8px 24px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--background); color: var(--foreground);
+    font-family: var(--font-sans); font-size: 13px; line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.resizing { cursor: col-resize !important; user-select: none !important; }
+  .studio-pane { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+  .topbar {
+    height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; background: var(--card); border-bottom: 1px solid var(--border); gap: 8px;
+  }
+  .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .brand-icon {
+    width: 18px; height: 18px; border-radius: 4px; background: var(--primary);
+    display: inline-grid; place-items: center; color: #fff; font-size: 10.5px; font-weight: 700;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; border: 1px solid var(--border); background: #f1f5f9; color: #334155; white-space: nowrap;
+  }
+  .pill-green { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+  .pill-mono { font-family: var(--font-mono); font-size: 11px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+    background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn:hover:not(:disabled) { background: #f1f5f9; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-sm { padding: 2px 8px; font-size: 11.5px; }
+
+  /* 3 Collapsible & Resizable Panels Side by Side */
+  .three-panels {
+    flex: 1 1 auto; min-height: 0; display: flex; gap: 0; padding: 8px; overflow: hidden;
+  }
+  .tri-panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-card); display: flex; flex-direction: column;
+    min-width: 160px; min-height: 0; overflow: hidden;
+  }
+  .tri-panel[data-panel="sources"] { flex: 0 0 250px; }
+  .tri-panel[data-panel="flow"]    { flex: 1 1 34%; }
+  .tri-panel[data-panel="data"]    { flex: 1.5 1 48%; }
+  .tri-panel.sole-open { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+  .tri-panel.collapsed {
+    flex: 0 0 38px !important; min-width: 38px !important; max-width: 38px !important; width: 38px !important;
+    background: #f1f5f9; cursor: pointer; align-items: center; padding: 8px 0;
+  }
+  .tri-panel.collapsed:hover { background: #e2e8f0; border-color: var(--border-strong); }
+  .tri-panel.collapsed > .tri-header,
+  .tri-panel.collapsed > .tri-body,
+  .tri-panel.collapsed > .facet-bar { display: none; }
+  .collapsed-strip { display: none; flex-direction: column; align-items: center; gap: 12px; user-select: none; }
+  .tri-panel.collapsed > .collapsed-strip { display: flex; }
+  .collapsed-expand-icon {
+    width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--border-strong);
+    background: var(--card); display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  .collapsed-label {
+    writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 600; font-size: 12px; color: #334155;
+  }
+
+  /* Draggable Resizer Separator */
+  .panel-resizer {
+    flex: 0 0 10px;
+    width: 10px;
+    cursor: col-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    user-select: none;
+  }
+  .panel-resizer::after {
+    content: "";
+    width: 3px;
+    height: 36px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: background 0.12s, height 0.12s;
+  }
+  .panel-resizer:hover::after,
+  .panel-resizer.dragging::after {
+    background: var(--primary);
+    height: 64px;
+  }
+  .panel-resizer.disabled {
+    cursor: default;
+    pointer-events: none;
+  }
+  .panel-resizer.disabled::after {
+    opacity: 0.25;
+  }
+
+  .tri-header {
+    height: 40px; flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--border); background: #fcfdff;
+  }
+  .tri-header-left, .tri-header-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .tri-title { font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .collapse-btn {
+    width: 24px; height: 24px; padding: 0; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--card); color: #475569; display: inline-grid; place-items: center;
+    font-size: 12px; cursor: pointer; flex: 0 0 auto;
+  }
+  .collapse-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--foreground); }
+  .collapse-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tri-body {
+    flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px;
+    position: relative; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .seg-tabs {
+    display: inline-flex; background: #f1f5f9; padding: 2px; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .seg-tab {
+    border: 1px solid transparent; background: transparent; padding: 2px 9px; border-radius: 4px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); cursor: pointer; font-family: inherit;
+  }
+  .seg-tab[aria-selected="true"] { background: var(--primary); color: #fff; border-color: #1d4ed8; }
+
+  .source-card {
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 9px;
+    background: var(--card); cursor: pointer; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+  }
+  .source-card:hover { border-color: var(--border-strong); }
+  .source-card.selected {
+    border-color: #7c3aed;
+    box-shadow: inset 0 0 0 1.5px #7c3aed, 0 0 0 2px rgba(124, 58, 237, 0.14);
+    background: #faf5ff;
+  }
+  .source-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .fmt-badge {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; padding: 1px 5px;
+    border-radius: 3px; text-transform: uppercase; background: #dbeafe; color: #1d4ed8;
+  }
+  .fmt-csv, .fmt-tsv { background: #dcfce7; color: #15803d; }
+  .fmt-xlsx { background: #ccfbf1; color: #0f766e; }
+  .fmt-json, .fmt-jsonl { background: #fef3c7; color: #b45309; }
+  .fmt-duckdb { background: #f3e8ff; color: #6d28d9; }
+  .source-name { font-weight: 600; font-size: 12.5px; }
+  .source-meta { font-size: 11px; color: var(--muted-foreground); font-family: var(--font-mono); word-break: break-all; }
+  .source-schema {
+    margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--border);
+    font-size: 10.5px; color: #475569; font-family: var(--font-mono); line-height: 1.45;
+  }
+  .stale-pill {
+    background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-border);
+    border-radius: 4px; padding: 0 5px; font-size: 10px; font-weight: 600; margin-left: auto;
+  }
+  .pin-form { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .input, .select {
+    width: 100%; padding: 5px 7px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    font-size: 11.5px; font-family: var(--font-mono); background: var(--card); color: var(--foreground);
+  }
+  .pin-row { display: flex; align-items: center; gap: 5px; }
+  .pin-row .select { width: auto; flex: 1 1 0; font-family: var(--font-sans); padding: 4px 5px; }
+
+  .facet-bar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    padding: 7px 10px; background: #f8fafc; border-bottom: 1px solid var(--border);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; background: var(--primary-soft); color: #1e40af; border: 1px solid var(--primary-border);
+    font-family: var(--font-mono);
+  }
+
+  .table-wrapper { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); }
+  table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+  table.data-table thead { position: sticky; inset-block-start: 0; z-index: 1; background: #f8fafc; }
+  table.data-table th { text-align: left; font-weight: 600; color: #475569; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.data-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+  .num { text-align: right; font-family: var(--font-mono); }
+
+  /* Fixed-height Flow detail card so clicking nodes NEVER shifts layout */
+  .flow-detail-card {
+    flex: 0 0 74px;
+    height: 74px;
+    overflow-y: auto;
+    background: #ffffff;
+    opacity: 1;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-line;
+    color: var(--foreground);
+  }
+  .flow-svg-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .cite-tag {
+    display: inline-block; font-family: var(--font-mono); font-size: 10.5px;
+    background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border);
+    padding: 0 5px; border-radius: 4px; font-weight: 600;
+  }
+  .code-editor {
+    width: 100%; min-height: 200px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5;
+    padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: #f8fafc; color: #0f172a; resize: vertical;
+  }
+  .sql-readonly {
+    margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: #f1f5f9; font-family: var(--font-mono); font-size: 11.5px; white-space: pre-wrap;
+  }
+  .banner-danger {
+    padding: 8px 10px; border-radius: var(--radius-sm); background: var(--danger-bg);
+    color: var(--danger-fg); border: 1px solid var(--danger-border); font-size: 12px;
+  }
+  .empty-state { color: var(--muted-foreground); padding: 24px 12px; text-align: center; }
+  svg text { font-family: var(--font-sans); user-select: none; }
+</style>
+</head>
+<body>
+<div class="studio-pane">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand"><span class="brand-icon" aria-hidden="true">DS</span> Data Studio</span>
+      <span class="pill" id="session-pill">session: —</span>
+      <span class="pill pill-green pill-mono" id="duckdb-pill">⚡ DuckDB</span>
+      <span class="pill pill-mono" id="disk-pill">disk 0.0 / 20 GiB</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="btn" id="btn-export-session">↓ Export session</button>
+    </div>
+  </header>
+
+  <div class="three-panels" id="three-panels">
+    <!-- 1. SOURCES -->
+    <section class="tri-panel" data-panel="sources" aria-label="Sources panel">
+      <div class="collapsed-strip" title="Expand Sources">
+        <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+        <span class="collapsed-label">Sources</span>
+      </div>
+      <div class="tri-header">
+        <div class="tri-header-left">
+          <span class="tri-title">Sources</span>
+          <span class="pill pill-mono" id="sources-count">0</span>
+        </div>
+        <button type="button" class="collapse-btn" data-collapse="sources" aria-label="Collapse Sources">«</button>
+      </div>
+      <div class="tri-body">
+        <div id="sources-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        <form class="pin-form" id="pin-form">
+          <strong style="font-size:11.5px">+ Pin file</strong>
+          <input class="input" id="pin-path" type="text" placeholder="~/Downloads/data.parquet" required>
+          <div class="pin-row">
+            <select class="select" id="pin-mode">
+              <option value="auto">auto</option>
+              <option value="view">view</option>
+              <option value="table">table</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Pin</button>
+          </div>
+          <div id="pin-error"></div>
+        </form>
+      </div>
+    </section>
+
+    <div class="panel-resizer" data-left="sources" data-right="flow" role="separator" aria-orientation="vertical" aria-label="Resize Sources and Flow panels"></div>
+
+    <!-- 2. FLOW -->
+    <section class="tri-panel" data-panel="flow" aria-label="Flow lineage panel">
+      <div class="collapsed-strip" title="Expand Flow">
+        <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+        <span class="collapsed-label">Flow</span>
+      </div>
+      <div class="tri-header">
+        <div class="tri-header-left">
+          <span class="tri-title">Flow</span>
+          <span class="pill pill-mono" id="flow-count">0 nodes</span>
+        </div>
+        <button type="button" class="collapse-btn" data-collapse="flow" aria-label="Collapse Flow">«</button>
+      </div>
+      <div class="tri-body" id="flow-body">
+        <div class="flow-svg-scroll" id="flow-svg-scroll"></div>
+        <div class="flow-detail-card" id="flow-detail-card">Select a node in Flow to inspect details.</div>
+      </div>
+    </section>
+
+    <div class="panel-resizer" data-left="flow" data-right="data" role="separator" aria-orientation="vertical" aria-label="Resize Flow and Data panels"></div>
+
+    <!-- 3. DATA (Viz | Table | Code | Drivers) -->
+    <section class="tri-panel" data-panel="data" aria-label="Data panel">
+      <div class="collapsed-strip" title="Expand Data">
+        <span class="collapsed-expand-icon" aria-hidden="true">»</span>
+        <span class="collapsed-label">Data</span>
+      </div>
+      <div class="tri-header">
+        <div class="tri-header-left">
+          <span class="tri-title">Data</span>
+          <div class="seg-tabs" role="tablist" id="data-tabs">
+            <button type="button" class="seg-tab" data-tab="viz" role="tab" aria-selected="true">Viz</button>
+            <button type="button" class="seg-tab" data-tab="table" role="tab" aria-selected="false">Table</button>
+            <button type="button" class="seg-tab" data-tab="code" role="tab" aria-selected="false">Code</button>
+            <button type="button" class="seg-tab" data-tab="drivers" role="tab" aria-selected="false">Drivers</button>
+          </div>
+        </div>
+        <div class="tri-header-right">
+          <span class="pill pill-mono" id="data-handle-pill">—</span>
+          <span class="pill pill-green pill-mono" id="data-engine-pill">⚡ duckdb</span>
+          <button type="button" class="collapse-btn" data-collapse="data" aria-label="Collapse Data">»</button>
+        </div>
+      </div>
+      <div class="facet-bar" id="facet-bar"></div>
+      <div class="tri-body" id="data-body"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TOKEN = window.__DS_TOKEN__ || '';
+  const collapsed = { sources: false, flow: false, data: false };
+  let appState = { session: null, sources: [], handles: [], duckdb_version: '', disk_bytes: 0, disk_cap_gib: 20 };
+  let activeTab = 'viz';
+  let selectedHandleId = null;
+  let selectedSourceAlias = null;
+  let selectedFlowNodeId = null; // either 'src:<alias>' or '<hid>'
+  let selectedRowsCache = null;
+  let sourcePreviewCache = null; // when previewing a source directly in Data -> Table
+  let flowNodeDetails = {}; // nodeId -> detail string
+
+  async function apiGet(url) {
+    const r = await fetch(url, { headers: { 'X-DS-Token': TOKEN } });
+    return r.json();
+  }
+  async function apiPost(tool, body) {
+    const r = await fetch('/api/' + tool, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-DS-Token': TOKEN },
+      body: JSON.stringify(body || {}),
+    });
+    return r.json();
+  }
+
+  // --- 1. Panel Collapse + Adjustable Drag Splitters ---
+  function getPanelEl(name) {
+    return document.querySelector(`.tri-panel[data-panel="${name}"]`);
+  }
+
+  function syncPanels() {
+    const names = ['sources', 'flow', 'data'];
+    const open = names.filter(n => !collapsed[n]);
+    const onlyOne = open.length === 1;
+    names.forEach(n => {
+      const el = getPanelEl(n);
+      const btn = el.querySelector(`.collapse-btn[data-collapse="${n}"]`);
+      const isC = collapsed[n];
+      const isSole = onlyOne && !isC;
+      el.classList.toggle('collapsed', isC);
+      el.classList.toggle('sole-open', isSole);
+      if (isSole || isC) {
+        el.style.flex = '';
+        el.style.width = '';
+      }
+      btn.disabled = isSole;
+      btn.title = isSole ? 'At least one panel must stay open' : `Collapse ${n}`;
+    });
+
+    // Enable resizer only when BOTH adjacent panels are open
+    document.querySelectorAll('.panel-resizer').forEach(res => {
+      const lOpen = !collapsed[res.dataset.left];
+      const rOpen = !collapsed[res.dataset.right];
+      res.classList.toggle('disabled', !(lOpen && rOpen));
+    });
+  }
+
+  document.querySelectorAll('.collapse-btn[data-collapse]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const openCount = Object.values(collapsed).filter(v => !v).length;
+      if (openCount <= 1) return;
+      collapsed[btn.dataset.collapse] = true;
+      syncPanels();
+    });
+  });
+  document.querySelectorAll('.tri-panel').forEach(p => {
+    p.addEventListener('click', () => {
+      const n = p.dataset.panel;
+      if (collapsed[n]) { collapsed[n] = false; syncPanels(); }
+    });
+  });
+
+  // Drag resize logic (left <-> right)
+  document.querySelectorAll('.panel-resizer').forEach(resizer => {
+    resizer.addEventListener('pointerdown', (e) => {
+      if (resizer.classList.contains('disabled')) return;
+      e.preventDefault();
+      const leftEl = getPanelEl(resizer.dataset.left);
+      const rightEl = getPanelEl(resizer.dataset.right);
+      const startX = e.clientX;
+      const startLeftW = leftEl.getBoundingClientRect().width;
+      const startRightW = rightEl.getBoundingClientRect().width;
+      const totalPairW = startLeftW + startRightW;
+      const minW = 160;
+
+      // Freeze third open panel if any so only the two adjacent panels trade width
+      const allPanels = ['sources', 'flow', 'data'].map(getPanelEl);
+      allPanels.forEach(p => {
+        if (!p.classList.contains('collapsed') && p !== leftEl && p !== rightEl) {
+          const w = p.getBoundingClientRect().width;
+          p.style.flex = `0 0 ${w}px`;
+        }
+      });
+
+      resizer.classList.add('dragging');
+      document.body.classList.add('resizing');
+      resizer.setPointerCapture(e.pointerId);
+
+      function onMove(ev) {
+        const dx = ev.clientX - startX;
+        const newLeft = Math.max(minW, Math.min(totalPairW - minW, startLeftW + dx));
+        const newRight = totalPairW - newLeft;
+        leftEl.style.flex = `0 0 ${newLeft}px`;
+        rightEl.style.flex = `1 1 ${newRight}px`;
+      }
+
+      function onUp() {
+        resizer.classList.remove('dragging');
+        document.body.classList.remove('resizing');
+        resizer.removeEventListener('pointermove', onMove);
+        resizer.removeEventListener('pointerup', onUp);
+        resizer.removeEventListener('pointercancel', onUp);
+      }
+
+      resizer.addEventListener('pointermove', onMove);
+      resizer.addEventListener('pointerup', onUp);
+      resizer.addEventListener('pointercancel', onUp);
+    });
+  });
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderHeader() {
+    document.getElementById('session-pill').innerHTML = `session: <strong>${esc(appState.session?.title || 'Default')}</strong>`;
+    document.getElementById('duckdb-pill').textContent = `⚡ DuckDB ${appState.duckdb_version || ''}`;
+    const gib = (appState.disk_bytes / (1024 ** 3)).toFixed(2);
+    document.getElementById('disk-pill').textContent = `disk ${gib} / ${appState.disk_cap_gib} GiB`;
+  }
+
+  // --- 2. Linked Sources <-> Flow Highlighting (in-place without moving Flow layout) ---
+  function syncHighlightStates() {
+    // Highlight matching source card in Sources panel
+    document.querySelectorAll('#sources-list .source-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.alias === selectedSourceAlias);
+    });
+
+    // Highlight matching node in Flow SVG in-place (NO DOM teardown, NO scroll jump!)
+    document.querySelectorAll('#flow-svg-scroll [data-node]').forEach(g => {
+      const id = g.getAttribute('data-node');
+      const rect = g.querySelector('rect');
+      if (!rect) return;
+      const isSelected = id === selectedFlowNodeId;
+      rect.setAttribute('stroke-width', isSelected ? '2.8' : '1.2');
+      rect.setAttribute('filter', isSelected ? 'url(#ds-glow)' : '');
+    });
+
+    // Update fixed-height detail card in-place
+    const detailEl = document.getElementById('flow-detail-card');
+    if (detailEl && selectedFlowNodeId && flowNodeDetails[selectedFlowNodeId]) {
+      detailEl.textContent = flowNodeDetails[selectedFlowNodeId];
+    }
+  }
+
+  function selectSource(alias, fromFlow = false) {
+    selectedSourceAlias = alias;
+    selectedFlowNodeId = 'src:' + alias;
+    syncHighlightStates();
+    if (fromFlow) {
+      const card = document.querySelector(`#sources-list .source-card[data-alias="${CSS.escape(alias)}"]`);
+      if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function renderSources() {
+    const list = document.getElementById('sources-list');
+    document.getElementById('sources-count').textContent = String(appState.sources.length);
+    if (!appState.sources.length) {
+      list.innerHTML = '<div class="empty-state">No pinned sources yet.<br>Pin a local Parquet, CSV, JSON, XLSX, or DuckDB file below.</div>';
+      return;
+    }
+    list.innerHTML = appState.sources.map(s => {
+      const cols = (s.columns || []).slice(0, 6).map(c => `${c.name} ${c.type}`).join(' · ');
+      const pinBadge = s.pin_ms != null ? ` · ${s.pin_ms} ms` : '';
+      return `
+        <div class="source-card${s.alias === selectedSourceAlias ? ' selected' : ''}" data-alias="${esc(s.alias)}">
+          <div class="source-head">
+            <span class="fmt-badge fmt-${esc(s.format)}">${esc(s.format)}</span>
+            <span class="source-name">${esc(s.alias)}</span>
+            ${s.stale ? '<span class="stale-pill">stale</span>' : ''}
+            <button type="button" class="btn btn-sm source-preview-btn" data-preview="${esc(s.alias)}" style="margin-left:${s.stale ? '4px' : 'auto'};padding:1px 7px;font-size:10.5px">Preview</button>
+          </div>
+          <div class="source-meta">${esc(s.path)} · ${esc(s.mode)} · ${Number(s.rows).toLocaleString()} rows${esc(pinBadge)}</div>
+          <div class="source-schema">${esc(cols)}</div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('.source-card').forEach(card => {
+      card.addEventListener('click', () => {
+        selectSource(card.dataset.alias, false);
+      });
+    });
+
+    list.querySelectorAll('.source-preview-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const alias = btn.dataset.preview;
+        selectSource(alias, false);
+        if (collapsed.data) {
+          collapsed.data = false;
+          syncPanels();
+        }
+        const prev = await apiPost('preview_source', { session: appState.session?.sid, alias, limit: 50 });
+        if (!prev.error) {
+          sourcePreviewCache = prev;
+          activeTab = 'table';
+          renderData();
+        }
+      });
+    });
+  }
+
+  // --- 3 & 4. Stable Flow DAG with Runtime (ms) on Every Node ---
+  function renderFlow() {
+    const scrollEl = document.getElementById('flow-svg-scroll');
+    const detailEl = document.getElementById('flow-detail-card');
+    const prevScrollLeft = scrollEl.scrollLeft;
+    const prevScrollTop = scrollEl.scrollTop;
+
+    const srcs = appState.sources || [];
+    const hdls = appState.handles || [];
+    const totalNodes = srcs.length + hdls.length;
+    document.getElementById('flow-count').textContent = `${totalNodes} nodes`;
+    if (!totalNodes) {
+      scrollEl.innerHTML = '<div class="empty-state">Lineage DAG appears here once sources and queries exist.</div>';
+      detailEl.textContent = 'Select a node in Flow to inspect details.';
+      return;
+    }
+
+    const nodes = [];
+    const edges = [];
+    flowNodeDetails = {};
+    const hById = Object.fromEntries(hdls.map(h => [h.hid, h]));
+
+    const depthMemo = {};
+    function getDepth(hid, seen = new Set()) {
+      if (depthMemo[hid] !== undefined) return depthMemo[hid];
+      if (seen.has(hid)) return 1;
+      seen.add(hid);
+      const h = hById[hid];
+      const parents = (h?.parent_hids || []).filter(p => hById[p]);
+      const d = parents.length ? 1 + Math.max(...parents.map(p => getDepth(p, seen))) : 1;
+      depthMemo[hid] = d;
+      return d;
+    }
+
+    const layers = {};
+    srcs.forEach(s => {
+      const rt = s.pin_ms != null ? `${s.pin_ms} ms` : 'pinned';
+      const id = 'src:' + s.alias;
+      const detail = `layer 0 · source · ${s.format} (${s.mode})\n${Number(s.rows).toLocaleString()} rows · ${rt}\npath: ${s.path}`;
+      flowNodeDetails[id] = detail;
+      (layers[0] = layers[0] || []).push({
+        id,
+        label: `${s.alias}.${s.format}`,
+        sub: `${Number(s.rows).toLocaleString()} rows · ${rt}`,
+        kind: 'source',
+      });
+    });
+
+    hdls.forEach(h => {
+      const d = getDepth(h.hid);
+      const kind = h.kind === 'drivers' ? 'driver' : (h.kind === 'export' ? 'export' : 'handle');
+      const rt = `${h.wall_ms ?? 1} ms`;
+      const detail = `layer ${d} · ${h.hid} · ${h.kind} · ${rt}\n${Number(h.row_count).toLocaleString()} rows\nparents: ${(h.parent_hids || []).join(', ') || (h.source_aliases || []).join(', ')}`;
+      flowNodeDetails[h.hid] = detail;
+      (layers[d] = layers[d] || []).push({
+        id: h.hid,
+        label: `${h.hid} · ${h.kind}`,
+        sub: `${Number(h.row_count).toLocaleString()} rows · ${rt}`,
+        kind,
+      });
+      const parents = (h.parent_hids || []).filter(p => hById[p]);
+      if (parents.length) {
+        parents.forEach(p => edges.push([p, h.hid]));
+      } else {
+        (h.source_aliases || []).forEach(a => edges.push(['src:' + a, h.hid]));
+      }
+    });
+
+    const colW = 158, colGap = 42, nodeH = 44, rowH = 56, padX = 14, padY = 26;
+    const layerNums = Object.keys(layers).map(Number).sort((a, b) => a - b);
+    const layerHeaders = [];
+    let maxY = 160;
+    layerNums.forEach(d => {
+      const x = padX + d * (colW + colGap);
+      layerHeaders.push(`<text x="${x}" y="14" font-size="10" font-weight="700" fill="#64748b">${d === 0 ? 'SOURCES' : 'LAYER ' + d}</text>`);
+      layers[d].forEach((n, idx) => {
+        const y = padY + idx * rowH;
+        maxY = Math.max(maxY, y + nodeH + 14);
+        nodes.push({ ...n, x, y, w: colW, h: nodeH });
+      });
+    });
+
+    const styles = {
+      source: { fill: '#f3e8ff', stroke: '#7c3aed', text: '#5b21b6', sub: '#7e22ce' },
+      handle: { fill: '#e0f2fe', stroke: '#0284c7', text: '#075985', sub: '#0369a1' },
+      driver: { fill: '#fef9c3', stroke: '#ca8a04', text: '#854d0e', sub: '#a16207' },
+      export: { fill: '#dcfce7', stroke: '#16a34a', text: '#166534', sub: '#15803d' },
+    };
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const maxW = Math.max(460, padX * 2 + layerNums.length * (colW + colGap));
+
+    const edgesSvg = edges.filter(([a, b]) => byId[a] && byId[b]).map(([a, b]) => {
+      const n1 = byId[a], n2 = byId[b];
+      const x1 = n1.x + n1.w, y1 = n1.y + n1.h / 2, x2 = n2.x, y2 = n2.y + n2.h / 2, mx = (x1 + x2) / 2;
+      return `<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="#94a3b8" stroke-width="1.5" />`;
+    }).join('');
+
+    const nodesSvg = nodes.map(n => {
+      const st = styles[n.kind];
+      const isSel = n.id === selectedFlowNodeId;
+      return `
+        <g style="cursor:pointer" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})">
+          <rect width="${n.w}" height="${n.h}" rx="7" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${isSel ? '2.8' : '1.2'}" ${isSel ? 'filter="url(#ds-glow)"' : ''} />
+          <text x="9" y="18" font-size="11" font-weight="600" fill="${st.text}">${esc(n.label.slice(0, 21))}</text>
+          <text x="9" y="34" font-size="10" font-family="ui-monospace,monospace" fill="${st.sub}">${esc(n.sub)}</text>
+        </g>
+      `;
+    }).join('');
+
+    scrollEl.innerHTML = `
+      <svg viewBox="0 0 ${maxW} ${maxY}" width="${maxW}" height="${maxY}" style="display:block">
+        <defs>
+          <filter id="ds-glow" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#2563eb" flood-opacity="0.35"/>
+          </filter>
+        </defs>
+        ${layerHeaders.join('')}
+        ${edgesSvg}
+        ${nodesSvg}
+      </svg>
+    `;
+
+    // Restore exact scroll position so Flow never jumps
+    scrollEl.scrollLeft = prevScrollLeft;
+    scrollEl.scrollTop = prevScrollTop;
+
+    scrollEl.querySelectorAll('[data-node]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-node');
+        if (id.startsWith('src:')) {
+          selectSource(id.slice(4), true);
+        } else {
+          selectHandle(id);
+        }
+      });
+    });
+
+    if (selectedFlowNodeId && flowNodeDetails[selectedFlowNodeId]) {
+      detailEl.textContent = flowNodeDetails[selectedFlowNodeId];
+    } else if (nodes.length) {
+      detailEl.textContent = flowNodeDetails[nodes[nodes.length - 1].id] || '';
+    }
+  }
+
+  async function selectHandle(hid) {
+    sourcePreviewCache = null;
+    selectedHandleId = hid;
+    selectedFlowNodeId = hid;
+    const h = (appState.handles || []).find(x => x.hid === hid);
+    // Link upstream source highlight to the handle's primary source
+    selectedSourceAlias = h?.source_aliases?.[0] || null;
+    // Update Flow & Sources highlights in-place (NO re-render of Flow SVG -> zero layout movement!)
+    syncHighlightStates();
+
+    if (!h) { selectedRowsCache = null; renderData(); return; }
+    selectedRowsCache = await apiPost('read_handle', { session: appState.session?.sid, handle: hid, limit: 50 });
+    if (h.kind === 'drivers') activeTab = 'drivers';
+    renderData();
+  }
+
+  function renderData() {
+    document.querySelectorAll('#data-tabs .seg-tab').forEach(t => {
+      t.setAttribute('aria-selected', String(t.dataset.tab === activeTab));
+    });
+    const body = document.getElementById('data-body');
+    const facet = document.getElementById('facet-bar');
+
+    // If previewing a raw source directly in Table tab
+    if (sourcePreviewCache && activeTab === 'table') {
+      const p = sourcePreviewCache;
+      document.getElementById('data-handle-pill').textContent = `source: ${p.alias}`;
+      document.getElementById('data-engine-pill').textContent = `⚡ duckdb · ${p.wall_ms} ms`;
+      facet.innerHTML = `<span style="font-size:11px;color:#64748b">preview</span><span class="chip">${esc(p.alias)} (${esc(p.format)} · ${esc(p.mode)})</span>`;
+      const cols = p.columns || [];
+      const rows = p.rows || [];
+      const thead = cols.map(c => `<th>${esc(c)}</th>`).join('');
+      const tbody = rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('');
+      body.innerHTML = `
+        <div class="source-meta">Previewing <strong>${esc(p.alias)}</strong> · showing ${rows.length} of ${Number(p.total_rows).toLocaleString()} rows · ${p.wall_ms} ms</div>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Source preview rows">
+          <table class="data-table"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
+        </div>
+      `;
+      return;
+    }
+
+    const h = (appState.handles || []).find(x => x.hid === selectedHandleId);
+
+    document.getElementById('data-handle-pill').textContent = h ? h.hid : '—';
+    document.getElementById('data-engine-pill').textContent = h ? `⚡ duckdb · ${h.wall_ms} ms` : '⚡ duckdb';
+
+    const srcChip = h?.source_aliases?.[0] || appState.sources?.[0]?.alias || 'none';
+    const filters = h?.view_state?.filters || [];
+    facet.innerHTML = `<span style="font-size:11px;color:#64748b">source</span><span class="chip">${esc(srcChip)}</span>`
+      + filters.map(f => `<span class="chip">${esc(f.col)} ${esc(f.op)} ${esc((f.values || []).join(','))}</span>`).join('');
+
+    if (activeTab === 'code') {
+      const defaultVs = h?.view_state || {
+        v: 1,
+        source: appState.sources?.[0]?.alias || 'sales',
+        by: [],
+        metrics: [{ id: 'n', fn: 'count' }],
+        limit: 50,
+      };
+      body.innerHTML = `
+        <textarea class="code-editor" id="vs-editor" spellcheck="false">${esc(JSON.stringify(defaultVs, null, 2))}</textarea>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="btn btn-primary" id="btn-run-vs">▶ Run</button>
+          <button type="button" class="btn" id="btn-fmt-vs">Format</button>
+          <span id="code-msg" style="font-size:11.5px;color:#047857"></span>
+        </div>
+        <pre class="sql-readonly" id="sql-out">${esc(h?.sql || '-- Run view_state to generate DuckDB SQL')}</pre>
+      `;
+      document.getElementById('btn-fmt-vs').addEventListener('click', () => {
+        const ed = document.getElementById('vs-editor');
+        try { ed.value = JSON.stringify(JSON.parse(ed.value), null, 2); } catch {}
+      });
+      document.getElementById('btn-run-vs').addEventListener('click', async () => {
+        const ed = document.getElementById('vs-editor');
+        const msg = document.getElementById('code-msg');
+        try {
+          const vs = JSON.parse(ed.value);
+          const res = await apiPost('query', { session: appState.session?.sid, view_state: vs });
+          if (res.error) {
+            msg.style.color = '#b91c1c';
+            msg.textContent = `${res.error.code}: ${res.error.message}`;
+          } else {
+            msg.style.color = '#047857';
+            msg.textContent = `Created ${res.handle} (${res.engine_badge})`;
+            document.getElementById('sql-out').textContent = res.sql;
+            await refreshState(res.handle);
+          }
+        } catch (err) {
+          msg.style.color = '#b91c1c';
+          msg.textContent = String(err);
+        }
+      });
+      return;
+    }
+
+    if (activeTab === 'drivers') {
+      const srcs = appState.sources || [];
+      const curSrcAlias = h?.source_aliases?.[0] || selectedSourceAlias || srcs[0]?.alias || '';
+      const curSrc = srcs.find(s => s.alias === curSrcAlias) || srcs[0];
+      const srcCols = curSrc?.columns || [];
+      const numCols = srcCols.filter(c => c.type === 'INT64' || c.type === 'FLOAT64');
+      const dateCol = srcCols.find(c => c.type === 'DATE' || c.type === 'TIMESTAMP')?.name || '';
+      const boolCol = srcCols.find(c => c.type === 'BOOL')?.name || '';
+      const defaultCol = (numCols[0]?.name) || (srcCols[0]?.name) || '';
+
+      const srcOpts = srcs.map(s => `<option value="${esc(s.alias)}"${s.alias === curSrcAlias ? ' selected' : ''}>${esc(s.alias)}</option>`).join('');
+      const colOpts = srcCols.map(c => `<option value="${esc(c.name)}"${c.name === defaultCol ? ' selected' : ''}>${esc(c.name)} (${esc(c.type)})</option>`).join('');
+
+      const isDriversHandle = h && h.kind === 'drivers' && selectedRowsCache && selectedRowsCache.rows;
+      let chartAndTableHtml = '<div class="empty-state">Configure a target metric above and click <strong>▶ Run Drivers</strong> (or click a yellow <code>drivers</code> node in Flow).</div>';
+
+      if (isDriversHandle) {
+        const dCols = selectedRowsCache.columns || [];
+        const dRows = selectedRowsCache.rows || [];
+        const isCompare = dCols.includes('pct_of_delta');
+        const valCol = isCompare ? 'pct_of_delta' : (dCols.includes('impact') ? 'impact' : dCols[dCols.length - 1]);
+        const segRows = dRows.slice(0, 10);
+        const maxAbs = Math.max(1e-9, ...segRows.map(r => Math.abs(Number(r[valCol]) || 0)));
+        const zeroX = 225, scale = 140 / maxAbs;
+
+        const deltaVal = isCompare && segRows.length ? Number(segRows[0].delta) : null;
+        const subtitleHtml = isCompare && deltaVal !== null
+          ? `<div class="source-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+               <span>Compare mode · <strong>Δ = ${deltaVal >= 0 ? '+' : ''}${(deltaVal * 100).toFixed(2)} pp</strong></span>
+               <span style="color:#64748b">· Click any bar to filter in Viz</span>
+             </div>`
+          : `<div class="source-meta">Single-population impact · Click any bar to filter in Viz</div>`;
+
+        const bars = segRows.map((r, i) => {
+          const val = Number(r[valCol]) || 0;
+          const w = Math.max(2, Math.abs(val) * scale);
+          const x = val >= 0 ? zeroX : zeroX - w;
+          const fill = val >= 0 ? '#dc2626' : '#16a34a';
+          const lbl = `${r.dims || ''} = ${r.values || ''}`;
+          const sign = val >= 0 ? '+' : '';
+          const suffix = isCompare ? '%' : '';
+          return `
+            <g class="drv-bar-row" data-drv-idx="${i}" style="cursor:pointer">
+              <title>Click to filter by ${esc(lbl)}</title>
+              <text x="195" y="${18 + i * 27}" text-anchor="end" font-size="10.5" fill="#1e293b">${esc(lbl.slice(0, 30))}</text>
+              <rect x="${x.toFixed(1)}" y="${6 + i * 27}" width="${w.toFixed(1)}" height="16" rx="3" fill="${fill}" />
+              <text x="${(val >= 0 ? x + w + 5 : x - 5).toFixed(1)}" y="${18 + i * 27}" text-anchor="${val >= 0 ? 'start' : 'end'}" font-size="10.5" font-family="ui-monospace,monospace" fill="#334155">${sign}${val.toFixed(1)}${suffix}</text>
+            </g>
+          `;
+        }).join('');
+
+        let tableHtml = '';
+        if (isCompare) {
+          const tRows = segRows.map((r, i) => `
+            <tr class="drv-bar-row" data-drv-idx="${i}" style="cursor:pointer">
+              <td><code>${esc(r.dims)} = ${esc(r.values)}</code></td>
+              <td class="num">${(Number(r.share_base) * 100).toFixed(1)}% → ${(Number(r.share_test) * 100).toFixed(1)}%</td>
+              <td class="num">${Number(r.mix) >= 0 ? '+' : ''}${(Number(r.mix) * 100).toFixed(2)}pp</td>
+              <td class="num">${Number(r.rate) >= 0 ? '+' : ''}${(Number(r.rate) * 100).toFixed(2)}pp</td>
+              <td class="num"><strong>${Number(r.pct_of_delta).toFixed(1)}%</strong></td>
+            </tr>
+          `).join('');
+          tableHtml = `
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Oaxaca mix and rate breakdown">
+              <table class="data-table">
+                <thead><tr><th>segment</th><th class="num">share b→t</th><th class="num">mix</th><th class="num">rate</th><th class="num">% of Δ</th></tr></thead>
+                <tbody>${tRows}</tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          const tRows = segRows.map((r, i) => `
+            <tr class="drv-bar-row" data-drv-idx="${i}" style="cursor:pointer">
+              <td><code>${esc(r.dims)} = ${esc(r.values)}</code></td>
+              <td class="num">${Number(r.n).toLocaleString()}</td>
+              <td class="num">${(Number(r.share) * 100).toFixed(1)}%</td>
+              <td class="num">${Number(r.metric).toLocaleString(undefined, { maximumFractionDigits: 3 })}</td>
+              <td class="num">${Number(r.metric_all).toLocaleString(undefined, { maximumFractionDigits: 3 })}</td>
+              <td class="num"><strong>${Number(r.impact) >= 0 ? '+' : ''}${Number(r.impact).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></td>
+            </tr>
+          `).join('');
+          tableHtml = `
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Single-population drivers breakdown">
+              <table class="data-table">
+                <thead><tr><th>segment</th><th class="num">n</th><th class="num">share</th><th class="num">metric</th><th class="num">overall</th><th class="num">impact</th></tr></thead>
+                <tbody>${tRows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        chartAndTableHtml = `
+          ${subtitleHtml}
+          <svg viewBox="0 0 465 ${Math.max(80, segRows.length * 27 + 16)}" width="100%" style="display:block">
+            <line x1="${zeroX}" y1="2" x2="${zeroX}" y2="${segRows.length * 27 + 8}" stroke="#cbd5e1" stroke-width="1.2" />
+            ${bars}
+          </svg>
+          ${tableHtml}
+        `;
+      }
+
+      body.innerHTML = `
+        <form id="drivers-form" style="border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;background:#f8fafc;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <select class="select" id="drv-source" style="width:auto;font-family:var(--font-sans)">${srcOpts}</select>
+            <select class="select" id="drv-fn" style="width:auto;font-family:var(--font-sans)">
+              <option value="sum">sum</option>
+              <option value="avg">avg</option>
+              <option value="count">count</option>
+              <option value="rate"${boolCol ? ' selected' : ''}>rate</option>
+            </select>
+            <select class="select" id="drv-col" style="width:auto;font-family:var(--font-sans)">${colOpts}</select>
+            <input class="input" id="drv-rate-val" type="text" value="true" placeholder="where val" style="width:74px;display:${boolCol ? 'inline-block' : 'none'}" title="Value for rate filter (col = val)">
+            <select class="select" id="drv-depth" style="width:auto;font-family:var(--font-sans)">
+              <option value="1">depth 1</option>
+              <option value="2" selected>depth 2</option>
+            </select>
+            <select class="select" id="drv-mode" style="width:auto;font-family:var(--font-sans)">
+              <option value="single">Single pop</option>
+              <option value="compare"${dateCol ? ' selected' : ''}>Compare (Oaxaca)</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">▶ Run Drivers</button>
+            <span id="drv-status" style="font-size:11px;color:#047857"></span>
+          </div>
+          <div id="drv-compare-row" style="display:${dateCol ? 'flex' : 'none'};align-items:center;gap:6px;flex-wrap:wrap;font-size:11px">
+            <span style="color:#64748b">col</span>
+            <input class="input" id="drv-cmp-col" type="text" value="${esc(dateCol || 'dt')}" style="width:76px">
+            <span style="color:#64748b">baseline</span>
+            <input class="input" id="drv-base-start" type="text" value="2026-10-01" style="width:92px">
+            <span>→</span>
+            <input class="input" id="drv-base-end" type="text" value="2026-10-31" style="width:92px">
+            <span style="color:#64748b">test</span>
+            <input class="input" id="drv-test-start" type="text" value="2026-12-01" style="width:92px">
+            <span>→</span>
+            <input class="input" id="drv-test-end" type="text" value="2026-12-31" style="width:92px">
+          </div>
+        </form>
+        ${chartAndTableHtml}
+      `;
+
+      // Pre-select boolCol for rate if present
+      if (boolCol) {
+        const colSel = document.getElementById('drv-col');
+        if (colSel) colSel.value = boolCol;
+      }
+
+      document.getElementById('drv-fn').addEventListener('change', (ev) => {
+        document.getElementById('drv-rate-val').style.display = ev.target.value === 'rate' ? 'inline-block' : 'none';
+      });
+      document.getElementById('drv-mode').addEventListener('change', (ev) => {
+        document.getElementById('drv-compare-row').style.display = ev.target.value === 'compare' ? 'flex' : 'none';
+      });
+      document.getElementById('drv-source').addEventListener('change', (ev) => {
+        selectedSourceAlias = ev.target.value;
+        renderData();
+      });
+
+      document.getElementById('drivers-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const statusEl = document.getElementById('drv-status');
+        const srcName = document.getElementById('drv-source').value;
+        const fn = document.getElementById('drv-fn').value;
+        const col = document.getElementById('drv-col').value;
+        const depth = Number(document.getElementById('drv-depth').value);
+        const mode = document.getElementById('drv-mode').value;
+
+        let target = { id: fn === 'rate' ? `${col}_rate` : fn, fn };
+        if (fn === 'rate') {
+          const rawVal = document.getElementById('drv-rate-val').value.trim();
+          const parsedVal = rawVal === 'true' ? true : (rawVal === 'false' ? false : rawVal);
+          target.where = { col, op: 'eq', values: [parsedVal] };
+        } else if (fn !== 'count') {
+          target.col = col;
+        }
+
+        const payload = { session: appState.session?.sid, source: srcName, target, depth, top_k: 10 };
+        if (h && h.hid) payload.parent_hids = [h.hid];
+        if (mode === 'compare') {
+          const cmpCol = document.getElementById('drv-cmp-col').value.trim();
+          payload.compare = {
+            baseline: [{ col: cmpCol, op: 'between', values: [document.getElementById('drv-base-start').value.trim(), document.getElementById('drv-base-end').value.trim()] }],
+            test: [{ col: cmpCol, op: 'between', values: [document.getElementById('drv-test-start').value.trim(), document.getElementById('drv-test-end').value.trim()] }],
+          };
+        }
+
+        statusEl.style.color = '#64748b';
+        statusEl.textContent = 'Running…';
+        const res = await apiPost('find_drivers', payload);
+        if (res.error) {
+          statusEl.style.color = '#b91c1c';
+          statusEl.textContent = `${res.error.code}: ${res.error.message}`;
+        } else {
+          statusEl.style.color = '#047857';
+          statusEl.textContent = `Created ${res.handle} (${res.engine_badge})`;
+          await refreshState(res.handle);
+        }
+      });
+
+      // Click-to-filter on any driver bar or breakdown row
+      if (isDriversHandle) {
+        const segRows = (selectedRowsCache.rows || []).slice(0, 10);
+        body.querySelectorAll('.drv-bar-row').forEach(el => {
+          el.addEventListener('click', async () => {
+            const r = segRows[Number(el.dataset.drvIdx)];
+            if (!r) return;
+            const dimParts = String(r.dims || '').split(' x ').map(x => x.trim()).filter(Boolean);
+            const valParts = String(r.values || '').split(' x ').map(x => x.trim());
+            const filters = dimParts.map((d, idx) => {
+              const rawV = valParts[idx];
+              const v = rawV === 'true' ? true : (rawV === 'false' ? false : rawV);
+              return { col: d, op: 'eq', values: [v] };
+            });
+            const srcObj = srcs.find(s => s.alias === curSrcAlias);
+            const firstNum = (srcObj?.columns || []).find(c => c.type === 'INT64' || c.type === 'FLOAT64')?.name;
+            const firstDim = (srcObj?.columns || []).find(c => c.type === 'STRING' && !dimParts.includes(c.name))?.name
+              || (srcObj?.columns || []).find(c => c.type === 'STRING')?.name;
+            const vs = {
+              v: 1,
+              source: curSrcAlias,
+              filters,
+              by: firstDim ? [firstDim] : [],
+              metrics: firstNum ? [{ id: 'orders', fn: 'count' }, { id: 'total', fn: 'sum', col: firstNum }] : [{ id: 'orders', fn: 'count' }],
+              sort: [{ metric: firstNum ? 'total' : 'orders', dir: 'desc' }],
+              limit: 20,
+            };
+            const res = await apiPost('query', {
+              session: appState.session?.sid,
+              view_state: vs,
+              parent_hids: [h.hid],
+            });
+            if (!res.error) {
+              activeTab = 'viz';
+              await refreshState(res.handle);
+            }
+          });
+        });
+      }
+      return;
+    }
+
+    if (!h || !selectedRowsCache || !selectedRowsCache.rows) {
+      body.innerHTML = '<div class="empty-state">Run a query in chat or switch to the <strong>Code</strong> tab to create a handle.</div>';
+      return;
+    }
+
+    const cols = selectedRowsCache.columns || [];
+    const rows = selectedRowsCache.rows || [];
+
+    if (activeTab === 'table') {
+      const thead = cols.map(c => `<th>${esc(c)}</th>`).join('');
+      const tbody = rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('');
+      body.innerHTML = `
+        <div class="source-meta">${esc(h.hid)} · ${h.row_count} rows · sha256 ${esc((h.sha256 || '').slice(0, 12))}…</div>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Handle rows">
+          <table class="data-table"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
+        </div>
+      `;
+      return;
+    }
+
+    // Default: Viz (inline SVG horizontal bar chart)
+    const numCol = cols.find(c => rows.some(r => typeof r[c] === 'number')) || cols[cols.length - 1];
+    const lblCol = cols.find(c => c !== numCol) || cols[0];
+    const topRows = rows.slice(0, 12);
+    const maxV = Math.max(1e-9, ...topRows.map(r => Math.abs(Number(r[numCol]) || 0)));
+    const bars = topRows.map((r, i) => {
+      const val = Number(r[numCol]) || 0;
+      const w = Math.max(2, (Math.abs(val) / maxV) * 230);
+      const y = 10 + i * 28;
+      return `
+        <g data-row-idx="${i}" style="cursor:pointer">
+          <text x="98" y="${y + 14}" text-anchor="end" font-size="11" fill="#334155">${esc(String(r[lblCol]).slice(0, 16))}</text>
+          <rect x="106" y="${y}" width="${w.toFixed(1)}" height="18" rx="4" fill="#3b82f6" />
+          <text x="${(112 + w).toFixed(1)}" y="${y + 13}" font-size="10.5" font-family="ui-monospace,monospace" fill="#475569">${esc(typeof val === 'number' ? val.toLocaleString(undefined, { maximumFractionDigits: 2 }) : val)}</text>
+        </g>
+      `;
+    }).join('');
+    body.innerHTML = `
+      <div style="font-weight:600;font-size:12.5px">${esc(numCol)} by ${esc(lblCol)} <span class="cite-tag">[${esc(h.hid)}#row1.${esc(numCol)}]</span></div>
+      <svg viewBox="0 0 420 ${Math.max(100, topRows.length * 28 + 16)}" width="100%" style="display:block">${bars}</svg>
+    `;
+  }
+
+  async function refreshState(preferHid) {
+    appState = await apiGet('/api/state');
+    renderHeader();
+    renderSources();
+    const hdls = appState.handles || [];
+    const targetHid = preferHid || selectedHandleId || (hdls.length ? hdls[hdls.length - 1].hid : null);
+    renderFlow();
+    if (targetHid && hdls.some(h => h.hid === targetHid)) {
+      await selectHandle(targetHid);
+    } else {
+      selectedHandleId = null;
+      selectedRowsCache = null;
+      renderData();
+    }
+  }
+
+  document.querySelectorAll('#data-tabs .seg-tab').forEach(btn => {
+    btn.addEventListener('click', () => { activeTab = btn.dataset.tab; renderData(); });
+  });
+
+  document.getElementById('pin-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const path = document.getElementById('pin-path').value.trim();
+    const mode = document.getElementById('pin-mode').value;
+    const errEl = document.getElementById('pin-error');
+    errEl.innerHTML = '';
+    const res = await apiPost('pin_source', { session: appState.session?.sid, path, mode });
+    if (res.error) {
+      errEl.innerHTML = `<div class="banner-danger"><strong>${esc(res.error.code)}</strong>: ${esc(res.error.message)}</div>`;
+    } else {
+      document.getElementById('pin-path').value = '';
+      await refreshState();
+    }
+  });
+
+  document.getElementById('btn-export-session').addEventListener('click', async () => {
+    const res = await apiPost('session_export', { sid: appState.session?.sid });
+    if (res.path) alert('Exported session to: ' + res.path);
+  });
+
+  // SSE live updates
+  const es = new EventSource('/api/events?token=' + encodeURIComponent(TOKEN));
+  ['source_pinned', 'source_unpinned', 'handle_created', 'session_changed'].forEach(ev => {
+    es.addEventListener(ev, () => refreshState());
+  });
+
+  syncPanels();
+  refreshState();
+})();
+</script>
+</body>
+</html>

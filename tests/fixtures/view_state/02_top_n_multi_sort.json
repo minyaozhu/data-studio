@@ -1,0 +1,61 @@
+{
+  "schema": [
+    {
+      "name": "dt",
+      "type": "DATE"
+    },
+    {
+      "name": "region",
+      "type": "STRING"
+    },
+    {
+      "name": "product",
+      "type": "STRING"
+    },
+    {
+      "name": "channel",
+      "type": "STRING"
+    },
+    {
+      "name": "revenue",
+      "type": "FLOAT64"
+    },
+    {
+      "name": "latency_ms",
+      "type": "INT64"
+    },
+    {
+      "name": "refunded",
+      "type": "BOOL"
+    },
+    {
+      "name": "user_id",
+      "type": "STRING"
+    }
+  ],
+  "view_state": {
+    "source": "sales",
+    "by": [
+      "product"
+    ],
+    "metrics": [
+      {
+        "id": "rev",
+        "fn": "sum",
+        "col": "revenue"
+      }
+    ],
+    "sort": [
+      {
+        "metric": "rev",
+        "dir": "desc"
+      },
+      {
+        "metric": "product",
+        "dir": "asc"
+      }
+    ],
+    "limit": 10
+  },
+  "expected_sql": "SELECT product, SUM(revenue) AS rev\nFROM sales\nGROUP BY product\nORDER BY rev DESC, product\nLIMIT 10"
+}
