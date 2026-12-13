@@ -253,6 +253,31 @@
     padding: 8px 10px; border-radius: var(--radius-sm); background: var(--danger-bg);
     color: var(--danger-fg); border: 1px solid var(--danger-border); font-size: 12px;
   }
+  .banner-ok {
+    padding: 6px 10px; border-radius: var(--radius-sm); background: var(--success-bg);
+    color: var(--success-fg); border: 1px solid var(--success-border); font-size: 11.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .drawer-bar {
+    padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px;
+  }
+  .drawer-bar[hidden] { display: none; }
+  .add-source-card {
+    border: 1px solid var(--primary-border); border-radius: var(--radius); padding: 9px;
+    background: #f8fbff; display: flex; flex-direction: column; gap: 6px;
+  }
+  .add-source-card[hidden] { display: none; }
+  .file-browser {
+    border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card);
+    max-height: 170px; overflow-y: auto; font-size: 11px; font-family: var(--font-mono);
+  }
+  .file-browser[hidden] { display: none; }
+  .fb-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #f1f5f9;
+  }
+  .fb-item:hover { background: var(--primary-soft); }
   .empty-state { color: var(--muted-foreground); padding: 24px 12px; text-align: center; }
   svg text { font-family: var(--font-sans); user-select: none; }
 </style>
@@ -262,14 +287,19 @@
   <header class="topbar">
     <div class="topbar-left">
       <span class="brand"><span class="brand-icon" aria-hidden="true">DS</span> Data Studio</span>
-      <span class="pill" id="session-pill">session: —</span>
+      <select class="select" id="session-select" aria-label="Active session" style="width:auto;max-width:210px;font-family:var(--font-sans);padding:3px 7px;font-weight:600"></select>
       <span class="pill pill-green pill-mono" id="duckdb-pill">⚡ DuckDB</span>
       <span class="pill pill-mono" id="disk-pill">disk 0.0 / 20 GiB</span>
     </div>
     <div class="topbar-right">
-      <button type="button" class="btn" id="btn-export-session">↓ Export session</button>
+      <button type="button" class="btn btn-sm" id="btn-session-new">+ New</button>
+      <button type="button" class="btn btn-sm" id="btn-session-save">Save</button>
+      <button type="button" class="btn btn-sm" id="btn-session-load">Load</button>
     </div>
   </header>
+
+  <!-- Inline Session Action Drawer (New / Save toast / Load saved .zip) -->
+  <div class="drawer-bar" id="session-drawer" hidden></div>
 
   <div class="three-panels" id="three-panels">
     <!-- 1. SOURCES -->
@@ -283,23 +313,34 @@
           <span class="tri-title">Sources</span>
           <span class="pill pill-mono" id="sources-count">0</span>
         </div>
-        <button type="button" class="collapse-btn" data-collapse="sources" aria-label="Collapse Sources">«</button>
+        <div class="tri-header-right">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-toggle-add-source" style="padding:2px 7px;font-size:11px">+ Add</button>
+          <button type="button" class="collapse-btn" data-collapse="sources" aria-label="Collapse Sources">«</button>
+        </div>
       </div>
       <div class="tri-body">
-        <div id="sources-list" style="display:flex;flex-direction:column;gap:8px"></div>
-        <form class="pin-form" id="pin-form">
-          <strong style="font-size:11.5px">+ Pin file</strong>
+        <form class="add-source-card" id="pin-form" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <strong style="font-size:11.5px">Add Source</strong>
+            <button type="button" class="btn btn-sm" id="btn-browse-files" style="padding:1px 6px;font-size:10.5px">Browse…</button>
+          </div>
+          <div class="file-browser" id="file-browser" hidden></div>
           <input class="input" id="pin-path" type="text" placeholder="~/Downloads/data.parquet" required>
           <div class="pin-row">
-            <select class="select" id="pin-mode">
+            <input class="input" id="pin-alias" type="text" placeholder="alias (optional)" style="flex:1 1 0">
+            <select class="select" id="pin-mode" style="flex:0 0 72px">
               <option value="auto">auto</option>
               <option value="view">view</option>
               <option value="table">table</option>
             </select>
+          </div>
+          <div class="pin-row">
+            <input class="input" id="pin-sheet-table" type="text" placeholder="sheet (.xlsx) or table (.duckdb)" style="flex:1 1 0">
             <button type="submit" class="btn btn-primary btn-sm">Pin</button>
           </div>
           <div id="pin-error"></div>
         </form>
+        <div id="sources-list" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
     </section>
 
@@ -481,7 +522,12 @@
   }
 
   function renderHeader() {
-    document.getElementById('session-pill').innerHTML = `session: <strong>${esc(appState.session?.title || 'Default')}</strong>`;
+    const sel = document.getElementById('session-select');
+    const sessions = appState.sessions || [];
+    const curSid = appState.session?.sid || '';
+    sel.innerHTML = sessions.map(s =>
+      `<option value="${esc(s.sid)}"${s.sid === curSid ? ' selected' : ''}>${esc(s.title || s.sid)}</option>`
+    ).join('');
     document.getElementById('duckdb-pill').textContent = `⚡ DuckDB ${appState.duckdb_version || ''}`;
     const gib = (appState.disk_bytes / (1024 ** 3)).toFixed(2);
     document.getElementById('disk-pill').textContent = `disk ${gib} / ${appState.disk_cap_gib} GiB`;
@@ -1093,12 +1139,16 @@
     `;
   }
 
-  async function refreshState(preferHid) {
-    appState = await apiGet('/api/state');
+  let currentBrowseDir = null;
+
+  async function refreshState(preferHid, explicitSid) {
+    const sidParam = explicitSid || appState.session?.sid || '';
+    const url = sidParam ? '/api/state?sid=' + encodeURIComponent(sidParam) : '/api/state';
+    appState = await apiGet(url);
     renderHeader();
     renderSources();
     const hdls = appState.handles || [];
-    const targetHid = preferHid || selectedHandleId || (hdls.length ? hdls[hdls.length - 1].hid : null);
+    const targetHid = preferHid || (hdls.some(h => h.hid === selectedHandleId) ? selectedHandleId : (hdls.length ? hdls[hdls.length - 1].hid : null));
     renderFlow();
     if (targetHid && hdls.some(h => h.hid === targetHid)) {
       await selectHandle(targetHid);
@@ -1113,24 +1163,178 @@
     btn.addEventListener('click', () => { activeTab = btn.dataset.tab; renderData(); });
   });
 
-  document.getElementById('pin-form').addEventListener('submit', async (e) => {
+  // --- Session Switcher, New, Save, Load ---
+  const sessionDrawer = document.getElementById('session-drawer');
+
+  function showDrawer(html) {
+    sessionDrawer.innerHTML = html;
+    sessionDrawer.hidden = false;
+  }
+  function hideDrawer() {
+    sessionDrawer.hidden = true;
+    sessionDrawer.innerHTML = '';
+  }
+
+  document.getElementById('session-select').addEventListener('change', async (e) => {
+    const sid = e.target.value;
+    if (!sid) return;
+    await apiPost('session_use', { sid });
+    selectedHandleId = null;
+    selectedSourceAlias = null;
+    selectedFlowNodeId = null;
+    sourcePreviewCache = null;
+    await refreshState(null, sid);
+  });
+
+  document.getElementById('btn-session-new').addEventListener('click', () => {
+    showDrawer(`
+      <strong>New session:</strong>
+      <input class="input" id="new-session-title" type="text" placeholder="e.g. Q4 Revenue Deep Dive" style="width:220px;font-family:var(--font-sans)">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-create-session-go">Create</button>
+      <button type="button" class="btn btn-sm" id="btn-drawer-close">Cancel</button>
+    `);
+    const inp = document.getElementById('new-session-title');
+    inp.focus();
+    const doCreate = async () => {
+      const title = inp.value.trim() || 'Untitled session';
+      const created = await apiPost('session_open', { title });
+      hideDrawer();
+      if (created.sid) {
+        selectedHandleId = null;
+        selectedSourceAlias = null;
+        selectedFlowNodeId = null;
+        sourcePreviewCache = null;
+        await refreshState(null, created.sid);
+      }
+    };
+    document.getElementById('btn-create-session-go').addEventListener('click', doCreate);
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') doCreate(); });
+    document.getElementById('btn-drawer-close').addEventListener('click', hideDrawer);
+  });
+
+  document.getElementById('btn-session-save').addEventListener('click', async () => {
+    const res = await apiPost('session_export', { sid: appState.session?.sid });
+    if (res.error) {
+      showDrawer(`<div class="banner-danger">${esc(res.error.code)}: ${esc(res.error.message)}</div><button type="button" class="btn btn-sm" id="btn-drawer-close">Close</button>`);
+    } else {
+      showDrawer(`
+        <div class="banner-ok" style="flex:1 1 auto">
+          <span>Saved session archive: <code>${esc(res.path)}</code> (${Number(res.bytes).toLocaleString()} bytes)</span>
+          <button type="button" class="btn btn-sm" id="btn-drawer-close">Dismiss</button>
+        </div>
+      `);
+    }
+    document.getElementById('btn-drawer-close')?.addEventListener('click', hideDrawer);
+  });
+
+  document.getElementById('btn-session-load').addEventListener('click', async () => {
+    const listed = await apiPost('list_exports', {});
+    const archives = listed.archives || [];
+    const opts = archives.map(a => `<option value="${esc(a.path)}">${esc(a.name)} (${Math.max(1, Math.round(a.bytes / 1024))} KB)</option>`).join('');
+    showDrawer(`
+      <strong>Load session (.zip):</strong>
+      ${archives.length ? `<select class="select" id="load-archive-select" style="width:auto;max-width:240px;font-family:var(--font-mono)">${opts}</select>` : ''}
+      <input class="input" id="load-archive-path" type="text" placeholder="or paste /path/to/session.zip" value="${esc(archives[0]?.path || '')}" style="width:240px">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-load-session-go">Load</button>
+      <button type="button" class="btn btn-sm" id="btn-drawer-close">Cancel</button>
+      <span id="load-session-err" style="color:#b91c1c;font-size:11.5px"></span>
+    `);
+    const sel = document.getElementById('load-archive-select');
+    const inp = document.getElementById('load-archive-path');
+    if (sel) sel.addEventListener('change', () => { inp.value = sel.value; });
+    document.getElementById('btn-load-session-go').addEventListener('click', async () => {
+      const p = inp.value.trim();
+      if (!p) return;
+      const res = await apiPost('session_import', { path: p });
+      if (res.error) {
+        document.getElementById('load-session-err').textContent = `${res.error.code}: ${res.error.message}`;
+      } else {
+        hideDrawer();
+        selectedHandleId = null;
+        sourcePreviewCache = null;
+        await refreshState(null, res.sid);
+      }
+    });
+    document.getElementById('btn-drawer-close').addEventListener('click', hideDrawer);
+  });
+
+  // --- Sources: + Add toggle & File Browser ---
+  const pinForm = document.getElementById('pin-form');
+  const fileBrowser = document.getElementById('file-browser');
+
+  document.getElementById('btn-toggle-add-source').addEventListener('click', () => {
+    pinForm.hidden = !pinForm.hidden;
+    if (!pinForm.hidden) {
+      document.getElementById('pin-path').focus();
+    } else {
+      fileBrowser.hidden = true;
+    }
+  });
+
+  async function loadBrowseDir(dir) {
+    const res = await apiPost('browse_files', dir ? { dir } : {});
+    if (res.error) return;
+    currentBrowseDir = res.dir;
+    const items = [];
+    if (res.parent) {
+      items.push(`<div class="fb-item" data-fb-dir="${esc(res.parent)}"><span>📁 ..</span><span style="color:#64748b">up</span></div>`);
+    }
+    (res.dirs || []).forEach(d => {
+      items.push(`<div class="fb-item" data-fb-dir="${esc(d.path)}"><span>📁 ${esc(d.name)}</span></div>`);
+    });
+    (res.files || []).forEach(f => {
+      items.push(`<div class="fb-item" data-fb-file="${esc(f.path)}"><span>📄 ${esc(f.name)}</span><span style="color:#64748b">${Math.max(1, Math.round(f.bytes / 1024))}KB</span></div>`);
+    });
+    fileBrowser.innerHTML = `<div style="padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border);color:#64748b;font-size:10px;word-break:break-all">${esc(res.dir)}</div>`
+      + (items.length ? items.join('') : '<div style="padding:8px;color:#64748b">No data files in this folder</div>');
+    fileBrowser.hidden = false;
+
+    fileBrowser.querySelectorAll('[data-fb-dir]').forEach(el => {
+      el.addEventListener('click', () => loadBrowseDir(el.dataset.fbDir));
+    });
+    fileBrowser.querySelectorAll('[data-fb-file]').forEach(el => {
+      el.addEventListener('click', () => {
+        document.getElementById('pin-path').value = el.dataset.fbFile;
+        fileBrowser.hidden = true;
+      });
+    });
+  }
+
+  document.getElementById('btn-browse-files').addEventListener('click', async () => {
+    if (!fileBrowser.hidden) {
+      fileBrowser.hidden = true;
+      return;
+    }
+    await loadBrowseDir(currentBrowseDir);
+  });
+
+  pinForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const path = document.getElementById('pin-path').value.trim();
+    const alias = document.getElementById('pin-alias').value.trim() || undefined;
     const mode = document.getElementById('pin-mode').value;
+    const extra = document.getElementById('pin-sheet-table').value.trim();
     const errEl = document.getElementById('pin-error');
     errEl.innerHTML = '';
-    const res = await apiPost('pin_source', { session: appState.session?.sid, path, mode });
+
+    const payload = { session: appState.session?.sid, path, mode };
+    if (alias) payload.alias = alias;
+    if (extra) {
+      if (path.toLowerCase().endsWith('.duckdb')) payload.table = extra;
+      else payload.sheet = extra;
+    }
+
+    const res = await apiPost('pin_source', payload);
     if (res.error) {
       errEl.innerHTML = `<div class="banner-danger"><strong>${esc(res.error.code)}</strong>: ${esc(res.error.message)}</div>`;
     } else {
       document.getElementById('pin-path').value = '';
-      await refreshState();
+      document.getElementById('pin-alias').value = '';
+      document.getElementById('pin-sheet-table').value = '';
+      fileBrowser.hidden = true;
+      pinForm.hidden = true;
+      await refreshState(null, appState.session?.sid);
     }
-  });
-
-  document.getElementById('btn-export-session').addEventListener('click', async () => {
-    const res = await apiPost('session_export', { sid: appState.session?.sid });
-    if (res.path) alert('Exported session to: ' + res.path);
   });
 
   // SSE live updates

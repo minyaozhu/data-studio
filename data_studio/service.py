@@ -498,6 +498,43 @@ class DataStudioService:
         self.events.publish("session_changed", {"sid": sess["sid"]})
         return sess
 
+    def list_exports(self, args: dict[str, Any]) -> dict[str, Any]:
+        exports_dir = self.state_dir / "exports"
+        exports_dir.mkdir(parents=True, exist_ok=True)
+        zips = []
+        for p in sorted(exports_dir.glob("*.zip"), key=lambda x: x.stat().st_mtime, reverse=True):
+            st = p.stat()
+            zips.append({"name": p.name, "path": str(p), "bytes": st.st_size, "mtime": st.st_mtime})
+        return {"exports_dir": str(exports_dir), "archives": zips}
+
+    def browse_files(self, args: dict[str, Any]) -> dict[str, Any]:
+        raw_dir = args.get("dir") or os.getcwd()
+        target = os.path.realpath(os.path.expanduser(raw_dir))
+        allow_roots = self.config.get("allow_roots", paths.DEFAULT_CONFIG["allow_roots"])
+        deny_globs = self.config.get("deny_globs", paths.DEFAULT_CONFIG["deny_globs"])
+        if not os.path.isdir(target) or not any(paths._is_under_root(target, r) for r in allow_roots):
+            target = os.path.realpath(os.path.expanduser("~"))
+
+        dirs: list[dict[str, str]] = []
+        files: list[dict[str, Any]] = []
+        try:
+            for entry in sorted(os.scandir(target), key=lambda e: e.name.lower()):
+                if entry.name.startswith("."):
+                    continue
+                real_p = os.path.realpath(entry.path)
+                if paths._matches_deny(real_p, deny_globs) is not None:
+                    continue
+                if entry.is_dir():
+                    dirs.append({"name": entry.name, "path": real_p})
+                elif entry.is_file() and Path(real_p).suffix.lower() in paths.ALLOWED_EXTENSIONS:
+                    files.append({"name": entry.name, "path": real_p, "bytes": entry.stat().st_size})
+        except OSError:
+            pass
+        parent = str(Path(target).parent) if target != "/" else None
+        if parent and not any(paths._is_under_root(parent, r) for r in allow_roots):
+            parent = None
+        return {"dir": target, "parent": parent, "dirs": dirs[:80], "files": files[:100]}
+
     def get_state(self, sid: str | None = None) -> dict[str, Any]:
         active_sid = self._resolve_session({"sid": sid} if sid else {})
         sess = self.store.get_session(active_sid)
@@ -531,6 +568,8 @@ class DataStudioService:
             "session_delete": self.session_delete,
             "session_export": self.session_export,
             "session_import": self.session_import,
+            "list_exports": self.list_exports,
+            "browse_files": self.browse_files,
         }
         fn = handlers.get(tool_name)
         if fn is None:
