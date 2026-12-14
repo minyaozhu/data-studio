@@ -4,9 +4,9 @@ Pin local **Parquet, CSV/TSV, JSON/JSONL, Excel (`.xlsx`), and DuckDB (`.duckdb`
 
 ## Demo Video
 
-![Data Studio walkthrough](docs/media/demo.gif)
+[![Watch Data Studio Walkthrough (with voiceover)](docs/media/video-thumbnail.png)](https://github.com/minyaozhu/data-studio/raw/main/docs/media/demo.mp4)
 
-> Full HD walkthrough video: [docs/media/demo.mp4](docs/media/demo.mp4)
+> Click the thumbnail above to play the narrated walkthrough video ([demo.mp4](https://github.com/minyaozhu/data-studio/raw/main/docs/media/demo.mp4)).
 
 ## Screenshots
 
