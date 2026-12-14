@@ -1337,14 +1337,25 @@
     }
   });
 
-  // SSE live updates
-  const es = new EventSource('/api/events?token=' + encodeURIComponent(TOKEN));
-  ['source_pinned', 'source_unpinned', 'handle_created', 'session_changed'].forEach(ev => {
-    es.addEventListener(ev, () => refreshState());
-  });
+  // SSE live updates (skip when ?nosse=1 for headless screenshot capture)
+  if (!new URLSearchParams(location.search).get('nosse')) {
+    const es = new EventSource('/api/events?token=' + encodeURIComponent(TOKEN));
+    ['source_pinned', 'source_unpinned', 'handle_created', 'session_changed'].forEach(ev => {
+      es.addEventListener(ev, () => refreshState());
+    });
+  }
 
   syncPanels();
-  refreshState();
+  const initHash = (location.hash.replace('#', '') || '').toLowerCase();
+  if (['viz', 'table', 'code', 'drivers'].includes(initHash)) {
+    activeTab = initHash;
+  }
+  const initParams = new URLSearchParams(location.search);
+  (initParams.get('collapse') || '').split(',').filter(Boolean).forEach(p => {
+    if (p in collapsed) collapsed[p] = true;
+  });
+  syncPanels();
+  refreshState(initParams.get('hid') || null, initParams.get('sid') || null);
 })();
 </script>
 </body>
